@@ -4,7 +4,7 @@ title: 企业 Agent 平台多 Agent 编排与协作
 type: project
 maturity: P4
 project_code: P4-01
-domains: K11-多Agent系统, K04-Agent系统架构, K13-数据评测与实验
+domains: [K11-多Agent系统, K04-Agent系统架构, K13-数据评测与实验]
 status: reviewed
 aliases:
   - 多 Agent 编排协议

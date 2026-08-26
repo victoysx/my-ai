@@ -4,7 +4,7 @@ title: 企业 Agent 平台可观测性与 SLO
 type: project
 maturity: P4
 project_code: P4-01
-domains: K15-工程化与生产运维, K04-Agent系统架构, K13-数据评测与实验
+domains: [K15-工程化与生产运维, K04-Agent系统架构, K13-数据评测与实验]
 status: reviewed
 aliases:
   - Agent 平台 SLO
