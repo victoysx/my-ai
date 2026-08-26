@@ -1,0 +1,51 @@
+---
+id: P2-DR-PERFORMANCE
+title: 深度研究Agent性能成本与容量
+type: project
+maturity: P2
+project_code: P2-DR
+domains: K04-Agent系统架构, K09-规划推理与搜索算法, K15-工程化与生产运维
+status: reviewed
+aliases: [深度研究性能, P2-DR 容量成本]
+tags: [project/p2, performance, cost, capacity]
+created: 2026-08-26
+updated: 2026-08-26
+---
+
+# 深度研究Agent性能成本与容量
+
+## 角色、触发与交付物
+
+容量负责人规划搜索/抓取/模型配额；协调器按新任务、分支汇合、边际收益和预算执行准入；产品按通过门禁的报告核算。交付物是阶段耗时、并发、来源/Token 成本、饱和点和停止/降级记录。
+
+## 状态、预算与接口
+
+`ADMITTED → FANOUT_BUDGETED → RUNNING → MARGINAL_GAIN_CHECK → CONTINUE | SATURATED | BUDGET_STOP | QUEUED`。
+
+```ts
+type ResearchBudget = {max_minutes:number; max_searches:number; max_fetches:number;
+  max_sources:number; max_tokens:number; max_cost:number; concurrency:number;
+  used:{minutes:number; searches:number; sources:number; tokens:number; cost:number}};
+```
+
+```pseudo
+gain = new_supported_key_claims / max(1, newly_processed_sources)
+if two_rounds(gain < .05): stop(SATURATION)
+if predicted_cost > remaining: prioritize_open_critical_gaps_or_stop()
+```
+
+## 故障恢复、建议目标与取舍
+
+搜索限流降低并发并退避；抓取积压优先关键计划节点；模型配额不足先保留 claim 表再延后写作。建议初始目标：20 分钟、24 次搜索、40 个入选来源、并发 4；1 秒内展示状态；预算偏差 ≤10%；成功报告成本 100% 可归因。并发提高速度但增加重复/限流，来源去重应在早期完成；缓存必须按抓取时点和权限隔离。
+
+## 安全与成本权衡
+
+降级只能减少并发、候选来源或延后写作，不能绕过来源策略、权限和引用验证。缓存按主体、权限、抓取时点与策略版本隔离会降低命中率，但防止私有来源跨任务泄露；容量规划以通过门禁的报告成本为准。
+
+## 验收与证据
+
+用短/中/长研究集进行阶梯负载、突发、限流和慢源测试；记录阶段 P50/P95/P99、队列、搜索/抓取/Token、边际收益和通过门禁报告成本。验证预算硬停止、取消与缓存失效，报告原始配置、样本量、瓶颈和饱和点。
+
+## 关联
+
+[[P2-DR-项目总览|项目总览]] · [[P2-项目地图]] · [[K04-C07-N03-限流配额并发与成本预算]] · [[K04-C12-N01-容量模型扩展轴与准入控制]] · [[K04-C03-N02-循环终止预算与静默判定]] · [[P0-01-项目总览]] · [[P1-项目地图]] · [[QB-K09-规划推理与搜索算法#Q-K09-008：怎样让规划器理解 token、时间与工具成本？|Q-K09-008]]
