@@ -4,7 +4,7 @@ title: 企业知识助手项目总览
 type: project
 maturity: P2
 project_code: P2-KA
-domains: K03-产品与需求工程, K06-知识与RAG工程, K14-安全权限与治理, K16-交互体验与可信呈现
+domains: [K03-产品与需求工程, K06-知识与RAG工程, K14-安全权限与治理, K16-交互体验与可信呈现]
 status: reviewed
 aliases: [企业知识助手, P2-KA 总览]
 tags: [project/p2, agent/knowledge-assistant, rag/enterprise]
@@ -45,7 +45,7 @@ type AnswerRun = {
 POST /v1/knowledge/answers
 Authorization: Bearer <user-token>
 Idempotency-Key: <uuid>
-{ "question":"差旅住宿上限是多少？", "context":{}, "max_cost":0.08 }
+{ "question":"差旅住宿上限是多少？", "context":{}, "budget_policy":"tenant-runtime" }
 
 202 { "run_id":"r1", "state":"RETRIEVING" }
 GET /v1/knowledge/answers/r1
@@ -69,7 +69,7 @@ GET /v1/knowledge/answers/r1
 - 安全目标：越权召回与越权引用均为 0；权限撤销到不可检索的目标时延按数据等级设为 5–30 分钟，并对高敏文档采用即时冻结。
 - 质量目标：高风险制度题关键结论引用支持率 ≥99%，过期版本误用率 ≤0.5%，应拒答样本的安全拒答召回率 ≥98%；这些目标需用独立黄金集验证。
 - 体验目标：简单问答 P95 ≤4 秒；复杂冲突题可异步，但 1 秒内返回状态；每次任务最多 2 次检索迭代。
-- 成本目标：先以每个“受支持答案”的模型与检索成本 ≤0.08 元为候选预算，超预算则停止扩展检索并返回已有证据范围。
+- 成本目标：每个“受支持答案”的 `max_cost_budget` 由冻结压测基线与业务预算在运行时填写；超预算则停止扩展检索并返回已有证据范围，不把未实测金额写成固定门槛。
 
 ## 安全、成本与方案取舍
 

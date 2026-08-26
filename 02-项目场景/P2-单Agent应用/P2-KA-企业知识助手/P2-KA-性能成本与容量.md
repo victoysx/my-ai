@@ -4,7 +4,7 @@ title: 企业知识助手性能成本与容量
 type: project
 maturity: P2
 project_code: P2-KA
-domains: K04-Agent系统架构, K13-数据评测与实验, K15-工程化与生产运维
+domains: [K04-Agent系统架构, K13-数据评测与实验, K15-工程化与生产运维]
 status: reviewed
 aliases: [知识助手性能, P2-KA 容量成本]
 tags: [project/p2, performance, cost, capacity]
@@ -24,18 +24,27 @@ updated: 2026-08-26
 
 ```ts
 type Budget = {deadline_ms:number; max_tokens:number; max_retrieval_rounds:number;
-  max_cost:number; priority:"high-risk"|"normal"; consumed:{ms:number;tokens:number;cost:number}};
+  max_cost_budget:number; priority:"high-risk"|"normal"; consumed:{ms:number;tokens:number;cost:number}};
 ```
 
 ```pseudo
-capacity = min(model_rpm/avg_calls, search_qps, verifier_qps)
+peak_qps = (incoming_rpm / 60) * burst_factor
+concurrency_qps = concurrency_slots * target_utilization / service_time_s
+model_qps = model_rpm / 60 / avg_model_calls_per_request
+search_capacity_qps = search_qps / avg_search_calls_per_request
+verifier_capacity_qps = verifier_qps / avg_verifier_calls_per_request
+sustainable_qps = min(concurrency_qps, model_qps, search_capacity_qps, verifier_capacity_qps)
+required_concurrency = ceil(peak_qps * service_time_s / target_utilization)
+admit_only_if(peak_qps <= sustainable_qps && concurrency_slots >= required_concurrency)
 if queue_wait + predicted_service > deadline: degrade_or_reject()
 cost_per_success = total_model_search_compute_cost / supported_answers
 ```
 
+所有吞吐量统一为 QPS：RPM 先除以 60，再除以每请求平均调用次数；`service_time_s` 与并发槽位按同一任务粒度统计。`target_utilization` 为小于 1 的目标利用率，`burst_factor ≥ 1` 把稳态到达率放大为峰值。该瓶颈公式和 Little 定律并发估算只是容量规划起点，尚未包含延迟分布、批处理、重试相关性与下游排队，必须以阶梯和突发压测校准。
+
 ## 目标门槛与恢复
 
-建议目标：简单问答 P50 ≤2 秒、P95 ≤4 秒；错误预算耗尽即暂停放量；检索 ≤900ms、生成 ≤2.2s、验证 ≤500ms；每任务最多 2 轮检索；成功任务候选预算 ≤0.08 元。限流先减少候选数/非关键验证，再降级为授权搜索结果；绝不跳过 ACL。缓存污染或版本漂移时按权限摘要与快照批量失效。
+建议目标：简单问答 P50 ≤2 秒、P95 ≤4 秒；错误预算耗尽即暂停放量；检索 ≤900ms、生成 ≤2.2s、验证 ≤500ms；每任务最多 2 轮检索；成功任务的 `max_cost_budget` 由冻结压测基线与业务预算填写。限流先减少候选数/非关键验证，再降级为授权搜索结果；绝不跳过 ACL。缓存污染或版本漂移时按权限摘要与快照批量失效。
 
 ## 安全与成本权衡
 

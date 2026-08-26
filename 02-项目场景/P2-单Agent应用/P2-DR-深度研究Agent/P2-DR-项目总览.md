@@ -4,7 +4,7 @@ title: 深度研究Agent项目总览
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K05-Prompt与上下文工程, K06-知识与RAG工程, K09-规划推理与搜索算法, K13-数据评测与实验, K14-安全权限与治理
+domains: [K05-Prompt与上下文工程, K06-知识与RAG工程, K09-规划推理与搜索算法, K13-数据评测与实验, K14-安全权限与治理]
 status: reviewed
 aliases: [深度研究Agent, P2-DR 总览]
 tags: [project/p2, agent/deep-research, research/evidence]

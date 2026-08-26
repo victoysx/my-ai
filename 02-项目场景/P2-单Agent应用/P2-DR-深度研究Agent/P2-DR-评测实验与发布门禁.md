@@ -4,7 +4,7 @@ title: 深度研究Agent评测实验与发布门禁
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K09-规划推理与搜索算法, K13-数据评测与实验, K16-交互体验与可信呈现
+domains: [K09-规划推理与搜索算法, K13-数据评测与实验, K16-交互体验与可信呈现]
 status: reviewed
 aliases: [深度研究评测, P2-DR 门禁]
 tags: [project/p2, evaluation, release-gate]

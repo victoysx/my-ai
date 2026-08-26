@@ -4,7 +4,7 @@ title: 企业知识助手业务流程与需求指标
 type: project
 maturity: P2
 project_code: P2-KA
-domains: K03-产品与需求工程, K13-数据评测与实验, K16-交互体验与可信呈现
+domains: [K03-产品与需求工程, K13-数据评测与实验, K16-交互体验与可信呈现]
 status: reviewed
 aliases: [知识助手需求, P2-KA 需求指标]
 tags: [project/p2, requirements, knowledge-assistant]

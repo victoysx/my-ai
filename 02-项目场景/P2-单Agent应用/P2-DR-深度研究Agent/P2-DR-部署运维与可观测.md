@@ -4,7 +4,7 @@ title: 深度研究Agent部署运维与可观测
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K04-Agent系统架构, K14-安全权限与治理, K15-工程化与生产运维
+domains: [K04-Agent系统架构, K14-安全权限与治理, K15-工程化与生产运维]
 status: reviewed
 aliases: [深度研究运维, P2-DR 可观测]
 tags: [project/p2, operations, observability]

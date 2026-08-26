@@ -4,7 +4,7 @@ title: 企业知识助手评测实验与发布门禁
 type: project
 maturity: P2
 project_code: P2-KA
-domains: K06-知识与RAG工程, K13-数据评测与实验, K14-安全权限与治理
+domains: [K06-知识与RAG工程, K13-数据评测与实验, K14-安全权限与治理]
 status: reviewed
 aliases: [知识助手评测, P2-KA 发布门禁]
 tags: [project/p2, evaluation, release-gate]

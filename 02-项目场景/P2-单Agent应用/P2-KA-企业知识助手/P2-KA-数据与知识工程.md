@@ -4,7 +4,7 @@ title: 企业知识助手数据与知识工程
 type: project
 maturity: P2
 project_code: P2-KA
-domains: K06-知识与RAG工程, K08-记忆与状态, K14-安全权限与治理
+domains: [K06-知识与RAG工程, K08-记忆与状态, K14-安全权限与治理]
 status: reviewed
 aliases: [知识助手数据工程, P2-KA 知识流水线]
 tags: [project/p2, rag/data, acl]

@@ -4,7 +4,7 @@ title: 深度研究Agent数据与知识工程
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K06-知识与RAG工程, K13-数据评测与实验, K14-安全权限与治理
+domains: [K06-知识与RAG工程, K13-数据评测与实验, K14-安全权限与治理]
 status: reviewed
 aliases: [深度研究证据工程, P2-DR 数据]
 tags: [project/p2, evidence, provenance]

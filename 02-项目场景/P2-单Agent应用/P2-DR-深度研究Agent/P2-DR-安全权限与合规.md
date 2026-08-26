@@ -4,7 +4,7 @@ title: 深度研究Agent安全权限与合规
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K07-工具调用与协议, K14-安全权限与治理, K15-工程化与生产运维
+domains: [K07-工具调用与协议, K14-安全权限与治理, K15-工程化与生产运维]
 status: reviewed
 aliases: [深度研究安全, P2-DR 合规]
 tags: [project/p2, security, prompt-injection, privacy]

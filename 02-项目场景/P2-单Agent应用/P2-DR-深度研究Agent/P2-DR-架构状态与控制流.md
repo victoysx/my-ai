@@ -4,7 +4,7 @@ title: 深度研究Agent架构状态与控制流
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K04-Agent系统架构, K08-记忆与状态, K09-规划推理与搜索算法
+domains: [K04-Agent系统架构, K08-记忆与状态, K09-规划推理与搜索算法]
 status: reviewed
 aliases: [深度研究架构, P2-DR 控制流]
 tags: [project/p2, architecture, parallel-research]

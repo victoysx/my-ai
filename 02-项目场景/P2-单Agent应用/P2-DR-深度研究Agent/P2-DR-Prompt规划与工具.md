@@ -4,7 +4,7 @@ title: 深度研究Agent Prompt规划与工具
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K05-Prompt与上下文工程, K07-工具调用与协议, K09-规划推理与搜索算法
+domains: [K05-Prompt与上下文工程, K07-工具调用与协议, K09-规划推理与搜索算法]
 status: reviewed
 aliases: [深度研究 Prompt, P2-DR 工具编排]
 tags: [project/p2, prompt, planning, tools]

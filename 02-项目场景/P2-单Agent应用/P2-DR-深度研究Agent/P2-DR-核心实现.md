@@ -4,7 +4,7 @@ title: 深度研究Agent核心实现
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K04-Agent系统架构, K06-知识与RAG工程, K09-规划推理与搜索算法
+domains: [K04-Agent系统架构, K06-知识与RAG工程, K09-规划推理与搜索算法]
 status: reviewed
 aliases: [深度研究实现, P2-DR 核心链路]
 tags: [project/p2, implementation, citations]

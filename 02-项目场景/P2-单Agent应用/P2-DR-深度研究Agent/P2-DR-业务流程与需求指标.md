@@ -4,7 +4,7 @@ title: 深度研究Agent业务流程与需求指标
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K03-产品与需求工程, K09-规划推理与搜索算法, K13-数据评测与实验
+domains: [K03-产品与需求工程, K09-规划推理与搜索算法, K13-数据评测与实验]
 status: reviewed
 aliases: [深度研究需求, P2-DR 需求指标]
 tags: [project/p2, requirements, deep-research]

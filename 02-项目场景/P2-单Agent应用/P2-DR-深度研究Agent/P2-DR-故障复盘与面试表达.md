@@ -4,7 +4,7 @@ title: 深度研究Agent故障复盘与面试表达
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K03-产品与需求工程, K13-数据评测与实验, K15-工程化与生产运维
+domains: [K03-产品与需求工程, K13-数据评测与实验, K15-工程化与生产运维]
 status: reviewed
 aliases: [深度研究复盘, P2-DR 面试表达]
 tags: [project/p2, incident-review, interview]

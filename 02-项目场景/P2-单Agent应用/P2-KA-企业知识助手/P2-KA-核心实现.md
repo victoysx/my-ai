@@ -4,7 +4,7 @@ title: 企业知识助手核心实现
 type: project
 maturity: P2
 project_code: P2-KA
-domains: K04-Agent系统架构, K06-知识与RAG工程, K07-工具调用与协议
+domains: [K04-Agent系统架构, K06-知识与RAG工程, K07-工具调用与协议]
 status: reviewed
 aliases: [知识助手实现, P2-KA 核心链路]
 tags: [project/p2, implementation, rag]

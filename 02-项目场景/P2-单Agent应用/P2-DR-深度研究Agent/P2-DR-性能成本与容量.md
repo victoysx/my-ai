@@ -4,7 +4,7 @@ title: 深度研究Agent性能成本与容量
 type: project
 maturity: P2
 project_code: P2-DR
-domains: K04-Agent系统架构, K09-规划推理与搜索算法, K15-工程化与生产运维
+domains: [K04-Agent系统架构, K09-规划推理与搜索算法, K15-工程化与生产运维]
 status: reviewed
 aliases: [深度研究性能, P2-DR 容量成本]
 tags: [project/p2, performance, cost, capacity]
@@ -33,6 +33,21 @@ gain = new_supported_key_claims / max(1, newly_processed_sources)
 if two_rounds(gain < .05): stop(SATURATION)
 if predicted_cost > remaining: prioritize_open_critical_gaps_or_stop()
 ```
+
+容量计算先统一到“研究任务 QPS”，不能直接把模型 RPM 与搜索 QPS 取最小值：
+
+```pseudo
+peak_task_qps = (incoming_task_rpm / 60) * burst_factor
+concurrency_qps = run_concurrency_slots * target_utilization / service_time_s
+model_qps = model_rpm / 60 / avg_model_calls_per_task
+search_capacity_qps = search_qps / avg_search_calls_per_task
+fetch_capacity_qps = fetch_qps / avg_fetch_calls_per_task
+sustainable_task_qps = min(concurrency_qps, model_qps, search_capacity_qps, fetch_capacity_qps)
+required_run_concurrency = ceil(peak_task_qps * service_time_s / target_utilization)
+admit_only_if(peak_task_qps <= sustainable_task_qps && run_concurrency_slots >= required_run_concurrency)
+```
+
+`service_time_s`、并发槽位和平均调用次数必须按完整研究任务统计；`target_utilization < 1` 留出排队余量，`burst_factor ≥ 1` 表示相对稳态流量的突发放大。瓶颈最小值与 Little 定律并发估算只是起点：长尾来源、分支扇出、重试相关性和供应商限流会改变实际饱和点，必须用短/中/长任务混合压测校准。
 
 ## 故障恢复、建议目标与取舍
 

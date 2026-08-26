@@ -4,7 +4,7 @@ title: 企业知识助手安全权限与合规
 type: project
 maturity: P2
 project_code: P2-KA
-domains: K06-知识与RAG工程, K14-安全权限与治理, K15-工程化与生产运维
+domains: [K06-知识与RAG工程, K14-安全权限与治理, K15-工程化与生产运维]
 status: reviewed
 aliases: [知识助手安全, P2-KA 权限合规]
 tags: [project/p2, security, acl, compliance]

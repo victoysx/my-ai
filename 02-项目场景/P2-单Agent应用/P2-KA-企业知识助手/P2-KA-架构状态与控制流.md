@@ -4,7 +4,7 @@ title: 企业知识助手架构状态与控制流
 type: project
 maturity: P2
 project_code: P2-KA
-domains: K04-Agent系统架构, K06-知识与RAG工程, K08-记忆与状态
+domains: [K04-Agent系统架构, K06-知识与RAG工程, K08-记忆与状态]
 status: reviewed
 aliases: [知识助手架构, P2-KA 控制流]
 tags: [project/p2, architecture, state-machine]
