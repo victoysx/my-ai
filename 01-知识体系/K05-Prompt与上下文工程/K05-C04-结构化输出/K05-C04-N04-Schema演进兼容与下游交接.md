@@ -47,4 +47,6 @@ Schema 带稳定 ID/dialect/版本；契约仓库记录兼容策略。变更前�
 - [JSON Schema—Dialect and vocabulary declaration](https://json-schema.org/understanding-json-schema/reference/schema)；访问日期：2026-08-25；事实摘要：官方建议用 `$schema` 声明所用 dialect，以便读者和工具识别语义。**外推边界**：声明 dialect 不自动提供跨服务兼容、迁移或业务默认值。
 - [Confluent Schema Evolution and Compatibility](https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html)；访问日期：2026-08-25；事实摘要：官方文档定义 backward/forward/full/transitive，并指出 JSON Schema/Protobuf 规则更细致。**外推边界**：是 Confluent Schema Registry 语境，不能直接代替本系统 JSON 消费者契约测试。
 ## 相关导航
+
+面试题库：[[QB-K05-Prompt与上下文工程]]
 [[K05-领域地图]] · [[K05-C04-章节导读]] · [[K05-C04-N03-失败分类修复重试与拒绝]] · [[K05-C05-章节导读]] · [[K04-C08-章节导读]] · [[面试导航]]

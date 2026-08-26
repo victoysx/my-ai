@@ -47,4 +47,6 @@ Schema 根声明 `$schema` 与 `schema_version`，对象明确 `required`、`add
 - [JSON Schema Specification](https://json-schema.org/specification)；访问日期：2026-08-25；事实摘要：当前已发布版本为 2020-12，规范分 Core 与 Validation，并提供 meta-schema。**外推边界**：实现可能只支持子集；Schema 验证不定义业务事实、权限或提交协议。
 - [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)；访问日期：2026-08-25；事实摘要：定义 JSON 文本语法与互操作性要求。**外推边界**：JSON 语法正确不提供 Schema、领域或授权语义。
 ## 相关导航
+
+面试题库：[[QB-K05-Prompt与上下文工程]]
 [[K05-领域地图]] · [[K05-C04-章节导读]] · [[K05-C04-N02-约束解码解析校验与能力边界]] · [[K04-C08-章节导读]] · [[K05-C05-章节导读]] · [[面试导航]]
