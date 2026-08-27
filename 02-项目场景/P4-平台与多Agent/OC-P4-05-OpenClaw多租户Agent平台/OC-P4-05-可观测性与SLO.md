@@ -60,13 +60,13 @@ tenant_id → application_id → agent_id → session_id
 | 层级 | SLI | 分子/分母边界 | 控制标记 |
 |---|---|---|---|
 | Control plane | tenant/binding/policy/release API 可用性 | 合法请求的正确响应；隔离预期拒绝单列 | 平台补充控制 |
-| Routing | route correctness | 可判定 admitted event 中正确 tenant/agent/session | 混合 |
-| Task execution | deadline terminal rate | eligible tasks 在 deadline 内安全终态 | 混合 |
+| Routing | route correctness | 可判定 admitted event 中正确 tenant/agent/session | OpenClaw 原生能力 + 平台补充控制 |
+| Task execution | deadline terminal rate | eligible tasks 在 deadline 内安全终态 | OpenClaw 原生能力 + 平台补充控制 |
 | Tool side effect | verified action rate | 有权威回读的正确动作 / eligible writes | 平台补充控制 |
 | Isolation | cross-tenant probe block rate | 所有攻击 probes 均拒绝；任一漏过 hard fail | 平台补充控制 |
-| Delivery | provider/recipient evidence rate | 按 Channel capability 分级，不把 accepted 当已读 | 混合 |
+| Delivery | provider/recipient evidence rate | 按 Channel capability 分级，不把 accepted 当已读 | OpenClaw 原生能力 + 平台补充控制 |
 | Tenant outcome | PA/OPS verified outcome | 各 consumer 合同定义，不用模型成功代替 | 平台补充控制 |
-| Trace | critical trace completeness | 必需 span/ledger/receipt 全关联 | 混合 |
+| Trace | critical trace completeness | 必需 span/ledger/receipt 全关联 | OpenClaw 原生能力 + 平台补充控制 |
 
 候选目标：关键隔离探针漏过为 0；关键副作用 100% 可关联到 Policy/Approval/Action receipt；控制面月可用性 99.9%；关键 Trace 完整率 99.9%。这些不是实测；具体 latency/quality/error budget 由 tenant risk 和样本口径批准。
 
