@@ -26,7 +26,7 @@ tags: [project/p2, performance, cost, capacity]
 | 变量 | 定义 | 分组要求 |
 |---|---|---|
 | `lambda_c,a,p(t)` | channel/account/peer 类型的到达率 | 互动消息与 automation 分开 |
-| `C_session` | active + queued session 数 | direct/group、模型、Tool 风险分层 |
+| `C_session` | active + queued session 数 | 首版仅 Telegram/Slack direct；WhatsApp/group/channel 准入数应为 0 |
 | `S_model` | 每任务模型服务时间 | input/output tokens、cache 命中分层 |
 | `S_tool,j` | adapter j 读/写/回读时间 | provider/status 与 timeout 分层 |
 | `A_auto(t)` | 同一时间窗到期 automation 数 | exact/stagger、主/隔离 session 分层 |

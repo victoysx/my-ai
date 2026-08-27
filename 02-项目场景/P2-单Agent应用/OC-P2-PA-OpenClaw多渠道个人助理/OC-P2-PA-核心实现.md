@@ -26,7 +26,7 @@ tags: [project/p2, implementation, openclaw-config, side-effects]
 1. 创建专用 Agent workspace 和 agentDir，用不同 OS 主体/目录权限限制凭据与状态。
 2. 创建两个测试 Channel account，用 pairing/allowlist 做准入，凭据只在 secret store/受限配置中。
 3. 创建 account/peer binding，用 `openclaw agents list --bindings` 与 `openclaw channels status --probe` 核验；不把 Binding 当授权。
-4. 将直聊 session 固定为 `per-account-channel-peer`，群组 `per-group`；冻结 identity-link 审核流。
+4. 将 Telegram/Slack 直聊 session 固定为 `per-account-channel-peer`，两渠道的 group/channel 准入在首版关闭；冻结 identity-link 审核流。
 5. 先收紧 Tool catalog/policy，再解析 effective sandbox，再考虑 sandbox-only policy/elevated/host approvals。首版禁用 host exec 和通用 browser/computer-use 写操作。
 6. 配置 Markdown memory 和每 Agent 索引，将日历/待办/联系人保持在外部权威 adapter。
 7. 用 one-shot Automation 实现精确提醒；Heartbeat 只做环境监控，Background Task 只作脱离活动账本。
@@ -39,7 +39,6 @@ tags: [project/p2, implementation, openclaw-config, side-effects]
   agents: {
     entries: {
       assistant: {
-        default: true,
         workspace: "<restricted-workspace-path>",
         agentDir: "<restricted-agent-state-path>",
         model: { primary: "<provider/model>", fallbacks: ["<approved-fallback>"] },
@@ -56,11 +55,13 @@ tags: [project/p2, implementation, openclaw-config, side-effects]
   channels: {
     telegram: {
       dmPolicy: "pairing",
+      groupPolicy: "disabled",
       accounts: { default: { botToken: "<secret-reference>" } }
     },
     slack: {
       mode: "socket",
       dmPolicy: "allowlist",
+      groupPolicy: "disabled",
       accounts: {
         personal: {
           botToken: "<secret-reference>",
@@ -73,11 +74,13 @@ tags: [project/p2, implementation, openclaw-config, side-effects]
     { agentId: "assistant", match: { channel: "telegram", accountId: "default" } },
     { agentId: "assistant", match: { channel: "slack", accountId: "personal" } }
   ],
-  session: { dmScope: "per-account-channel-peer", groupScope: "per-group" },
+  session: { dmScope: "per-account-channel-peer" },
   memory: { search: { provider: "<approved-embedding-provider>" } },
   diagnostics: { enabled: true }
 }
 ```
+
+`agents.entries` 是以稳定 agent id 为 key 的对象。当前官方字段 `default` 已退役；本项目只配置 `assistant` 一个 Agent，因此由单 Agent 规则解析，不造 `default`、`ownership` 或 `systemAgent` 字段。如未来扩为多 Agent fleet，再显式配置 `agents.ownership: "explicit"`、逐渠道 Binding 与需要的 surface `agentId`；只有环境级工作需要固定 owner 时，才使用官方 `agents.defaults.systemAgent.agentId`。
 
 `tools.profile: "minimal"` 在此只表示教学目标，实际 profile 名称与 adapter Tool 名必须由目标版本 `openclaw config validate`/capability snapshot 确认；未确认字段不准直接落生产。Workspace 是 Agent 的上下文目录，不是 sandbox 或 ACL。
 

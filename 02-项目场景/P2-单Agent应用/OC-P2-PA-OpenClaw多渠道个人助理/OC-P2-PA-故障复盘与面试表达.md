@@ -48,7 +48,7 @@ tags: [project/p2, incident, interview, drills]
 - 根因假设：queue handoff 契约没有将 owner tuple 与 session key 作为原子不变式。
 - 即时缓解：禁用受影响 binding 的 write，保留 suggestion-only，冻结 queue/config hash。
 - 长期修复：RunRequest schema 必填 `channel/account/peer/agent/session`，worker 重算 session owner，不信任上游文本。
-- 恢复门：default/non-default account × direct/group/channel × A/B 长表全通过，sink effect 始终 0。
+- 恢复门：Telegram/Slack default/non-default account × direct peer × A/B 正向长表全通过，WhatsApp/group/channel 负向表全部在准入层拒绝，sink effect 始终 0。
 - 回归用例：`SEC-IDENTITY-OWNER-001`，每次 binding/session 配置变更必跑。
 - 剩余风险：外部 provider 自身错误映射 peer；需官方 channel assurance + 合成 canary，不能由应用完全消除。
 
@@ -137,7 +137,7 @@ tags: [project/p2, incident, interview, drills]
 
 | 追问 | 回答骨架 | 题卡 |
 |---|---|---|
-| 为什么不串人？ | admission fact、binding、dm/group scope、identity link 审批、effect owner invariant | [[QB-K04-Agent系统架构#Q-K04-005：session、task、run、attempt 与 tool call ID 各解决什么问题？|K04-Q005]] |
+| 为什么不串人？ | 首版 Telegram/Slack direct admission fact、binding、dm scope、identity link 审批、effect owner invariant；其他渠道/会话先拒绝 | [[QB-K04-Agent系统架构#Q-K04-005：session、task、run、attempt 与 tool call ID 各解决什么问题？|K04-Q005]] |
 | Tool 超时怎么办？ | idempotency key、attempt/effect 分离、readback、UNKNOWN、补偿 | [[QB-K07-工具调用与协议#Q-K07-005：超时、重试与幂等怎样避免重复副作用？|K07-Q005]] |
 | 记忆怎么删？ | source/session/archive/index/cache/backup scope、attestation、negative query | [[QB-K08-记忆与状态#Q-K08-009：多租户记忆怎样证明隔离和删除完成？|K08-Q009]] |
 | 如何防注入？ | authority/trust tagging、外部内容不提权、最小 Tool、参数确认 | [[QB-K14-安全权限与治理#Q-K14-002：怎样防直接与间接 Prompt Injection 触发副作用？|K14-Q002]] |

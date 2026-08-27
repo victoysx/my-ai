@@ -23,15 +23,15 @@ tags: [project/p2, memory, data-governance, knowledge]
 
 ## 数据目录
 
-| 数据类 | owner/权威源 | 用途 | 建议保留 | 删除证明 |
-|---|---|---|---|---|
-| session history | OpenClaw per-agent session store | 连续对话与追踪 | 30 天活跃 + 60 天归档，按风险校准 | session row/transcript/archive 范围清单 + 查询无命中 |
-| user preferences | owner 确认的 `USER.md`/curated memory | 风格、时区、稳定偏好 | 直到更新/撤回，每 90 天复核 | source 删除 + index rebuild + recall negative test |
-| contacts | 联系人 adapter 的权威系统 | 解析 recipient | 不持久完整副本；缓存 <=24h | cache purge + 权威源 404/denied 回执 |
-| tasks/calendar | 外部 task/calendar provider | 读、冲突检查、确认写 | 只存 effect ref 与最小摘要 | provider delete receipt + 本地引用脱敏/撤销 |
-| documents | 文档系统与当前 ACL | 检索/草稿依据 | 不存全文；短期 chunk/cache | source/ACL 撤销后清 cache/index，负向检索 |
-| automation definitions | Gateway Automation SQLite | 精确提醒/周期任务 | job 存续期 + 终态历史策略 | job missing/disabled + run-history 处理回执 |
-| audit records | 项目 append-only ledger | 授权、调用、事故取证 | 安全策略给定；本项目建议 180 天 | tombstone + retention job + sampled non-retrievability |
+| 数据类 | 责任 owner | source / SoT | 存储与投影 | 用途 | 建议保留 | 删除证明 |
+|---|---|---|---|---|---|---|
+| session history | Runtime owner（保护会话归属）；owner 用户决定个人内容保留 | OpenClaw per-agent session store 是 session/transcript SoT | per-agent SQLite/session rows；旧版可有 transcript JSONL/archive | 连续对话与追踪 | 30 天活跃 + 60 天归档，按风险校准 | session row/transcript/archive 范围清单 + 查询无命中 |
+| user preferences | owner 用户负责同意/修正/撤回；Data owner 负责 schema 与删除 | owner 确认的 `USER.md`/curated memory 是 SoT | workspace Markdown；每 Agent memory index 只是可重建投影 | 风格、时区、稳定偏好 | 直到更新/撤回，每 90 天复核 | source 删除 + index rebuild + recall negative test |
+| contacts | Contact provider owner 管联系人；Adapter owner 管最小读取/缓存 | 联系人 provider 权威库是 SoT | adapter 只存 contact id/ref 和 <=24h 脱敏缓存 | 解析 recipient | 不持久完整副本；缓存 <=24h | cache purge + 权威源 404/denied 回执 |
+| tasks/calendar | Task/Calendar provider owner 管业务状态；Adapter owner 管幂等/回读 | 外部 task/calendar provider 是 effect SoT | provider 原记录；本地仅 action/effect ref 与最小摘要 | 读、冲突检查、确认写 | 业务记录按 provider 策略；本地 ref 按审计期 | provider delete receipt + 本地引用脱敏/撤销 |
+| documents | Document owner 管正文/ACL；Retrieval owner 管索引与缓存 | 文档系统的当前版本 + ACL 是 SoT | source 原文；项目仅短期 chunk/cache/index 投影，不存长期全文 | 检索/草稿依据 | 缓存及 index 按数据等级短期保留 | source/ACL 撤销后清 cache/index，负向检索 |
+| automation definitions | Automation owner 管计划/目标；Gateway operator 管 runtime 与恢复 | Gateway Automation SQLite 是 job/runtime/run-history SoT | 共享 SQLite job/state/history；Task 只是活动账本投影 | 精确提醒/周期任务 | job 存续期 + 终态历史策略 | job missing/disabled + run-history/task 对账回执 |
+| audit records | Security owner 定审计策略；SRE 负责可用/防篡改；Data owner 定保留 | 项目 append-only action/audit ledger 是审计 SoT | 脱敏、限权、append-only storage；Dashboard/trace 仅为投影 | 授权、调用、事故取证 | 安全策略给定；本项目建议 180 天 | tombstone + retention job + sampled non-retrievability |
 
 保留数字是建议起点，法务、业务 owner 和运维在发布前按数据等级冻结。审计日志不复制消息正文、Tool 全输出或凭据。
 

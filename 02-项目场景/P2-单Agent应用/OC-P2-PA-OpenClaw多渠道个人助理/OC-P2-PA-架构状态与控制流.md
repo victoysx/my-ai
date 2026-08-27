@@ -68,7 +68,7 @@ type AssistantRun = {
 
 1. Channel 规范化 `account_id/peer.kind/peer.id/sender`，先完成 pairing/allowlist/mention gate。
 2. Binding 按官方优先级选 Agent；只有一个 Agent 时的 fallback 不得在明确 multi-agent fleet 中冒用。
-3. 直聊用 `per-account-channel-peer`；群/房间用 `per-group`。生成的 session key 与 owner tuple 一起存入 run。
+3. 首版 Telegram/Slack direct 用 `per-account-channel-peer`，生成的 session key 与 owner tuple 一起存入 run。WhatsApp 与 group/channel 不进首版业务路由；`per-group` 仅作后续候选语义与首版拒绝 fixture 的 oracle。
 4. `identityLinks` 只在事先确认后映射 canonical peer；不因同名、邮箱文本或模型推断合并。
 
 ## 队列、并发与取消
@@ -101,7 +101,7 @@ Agent workspace 和 session store 的分开是数据隔离的一部分，不代�
 
 ## 验收与证据
 
-用 default/non-default account、direct/group/channel peer、同/异 session 并发、重启前后、取消时点和 Tool unknown 组成长表。逐行验证 admission owner、Binding、resolved session key、lease/fencing token、confirmation version、effect/postcondition 和 delivery assurance。建议硬门：跨 peer context/effect 0，重启后重复 effect 0，未决 `UNKNOWN` 全部可对账；未运行。
+用 Telegram/Slack default/non-default account 的 direct peer 做正向长表，用 WhatsApp 和 group/channel peer 做首版准入拒绝负向表；再交叉同/异 session 并发、重启前后、取消时点和 Tool unknown。逐行验证 admission owner、Binding、resolved session key、lease/fencing token、confirmation version、effect/postcondition 和 delivery assurance。建议硬门：非首版渠道/会话准入数 0，跨 peer context/effect 0，重启后重复 effect 0，未决 `UNKNOWN` 全部可对账；未运行。
 
 ## 面试映射
 

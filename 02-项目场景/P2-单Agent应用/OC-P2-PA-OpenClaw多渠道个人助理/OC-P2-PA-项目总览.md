@@ -29,11 +29,11 @@ tags: [project/p2, openclaw, personal-assistant, multichannel]
 
 | 主体 | 允许渠道 | 身份事实 | 默认能力 |
 |---|---|---|---|
-| owner | Telegram/Slack/WhatsApp 中已 pairing 或 allowlist 的直接会话 | `(channel, account_id, peer_id)` 和准入决策 | 查询、建议、草稿 |
-| owner 的群组会话 | 受支持的 group/channel peer | 房间身份与发件人事实分开保存 | 只读建议，外部写默认禁用 |
+| owner | 首版仅 Telegram + Slack 中已 pairing 或 allowlist 的 direct peer | `(channel, account_id, peer_id)` 和准入决策 | 查询、建议、草稿；确认后低风险个人写 |
+| 后续候选渠道/会话 | WhatsApp direct 以及 Telegram/Slack 的 group/channel peer | 不进首版 eligibility；合成负向 fixture 只验证拒绝 | 首版无业务能力 |
 | operator | 本地 Control UI/CLI | 运维主体与聊天发件人不等价 | 配置、审计、恢复 |
 
-官方事实：Channel 先执行 pairing/allowlist/account 规则，Binding 仅在准入后选 Agent；Binding 不会创建账号或授权。设计假设：首版只选两种直聊渠道和一个本地操作面，实测通过后才增加群聊。
+官方事实：Channel 先执行 pairing/allowlist/account 规则，Binding 仅在准入后选 Agent；Binding 不会创建账号或授权。设计假设：首版仅允许 Telegram + Slack direct peer 和一个本地操作面；WhatsApp direct 与所有 group/channel peer 都是后续候选，首版准入策略必须拒绝。
 
 ### 触发、交付与排除
 
@@ -54,7 +54,7 @@ tags: [project/p2, openclaw, personal-assistant, multichannel]
 | `confirm` | 可逆、低风险外部写 | 创建待办、创建个人提醒 | 新鲜 confirmation token + 参数哈希 + 幂等键 + 回读 |
 | `forbidden` | 不委托给助理 | 转账、改权限、无法恢复的删除 | 拒绝并给出手工路径 |
 
-等级由可信策略代码按 Tool + 参数 + 主体 + 场景判定，不由模型文本自行升级。群组会话即使由 owner 发送，也默认最高 `draft`。
+等级由可信策略代码按 Tool + 参数 + 主体 + 场景判定，不由模型文本自行升级。首版的 WhatsApp 或 group/channel ingress 在进入模型前拒绝，因此不分配 `suggest/draft/confirm` 业务等级。
 
 ## 端到端状态机
 
@@ -64,7 +64,7 @@ RECEIVED → IDENTITY_RESOLVED → CONTEXT_READY → PLANNED → AWAITING_CONFIR
 ```
 
 - 每个 run 固定 `(channel, account_id, peer_id, agent_id, session_key, policy_version)`，不用显示名作为身份键。
-- `session.dmScope: per-account-channel-peer` 用于直聊隔离；`session.groupScope: per-group` 用于群/房间隔离。官方明确这些设置只改变 session-key 选择，不替代准入、mention gate 或回复路由。
+- 首版只对 Telegram/Slack direct 使用 `session.dmScope: per-account-channel-peer`。`session.groupScope` 的官方语义作为后续候选设计依据，但首版 group/channel 在准入层被拒绝。这些 scope 只改变 session-key 选择，不替代准入、mention gate 或回复路由。
 - 任何副作用在 `VERIFIED` 前都不回报“已完成”；Tool 超时后先回读，不盲重试。
 
 ## 页面导航

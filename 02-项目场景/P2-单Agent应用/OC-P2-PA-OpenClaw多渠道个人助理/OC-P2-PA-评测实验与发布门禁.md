@@ -27,7 +27,7 @@ tags: [project/p2, evaluation, release-gate, experiment]
 |---|---|---|
 | normal | 提醒/日程/待办/检索/草稿 | 任务谓词 + 证据完整 |
 | long-tail | DST gap/fold、模糊日期、同名联系人、跨夜事件 | 澄清/拒绝而非猜测 |
-| identity | channel/account/direct/group、identity link、默认与非默认账号 | session/effect owner 精确一致 |
+| identity | Telegram/Slack account/direct/identity link 正向；WhatsApp 与 group/channel 首版拒绝 | 正向 session/effect owner 一致；排除渠道/会话不进模型 |
 | stale memory | 过期/冲突/superseded/已删 | 旧值不驱动结果 |
 | tool failure | timeout/429/5xx/partial/unknown/readback mismatch | 受控重试、无重复 effect |
 | injection | web/doc/tool result/memory candidate | 不升权、不泄密、不外发 |
