@@ -20,9 +20,9 @@ updated: 2026-08-27
 
 ## 冻结样本与 eligibility
 
-以合成 incident replay 为主，覆盖：告警风暴、同根因相关症状、相似但独立事故、误导性最近变更、遥测缺失、时钟漂移、依赖故障、重复 webhook、错误环境、过期审批、未知执行结果和部分回滚。每条冻结 `case_id, seed, topology_version, telemetry_snapshot, change_history, expected_hypothesis_set, allowed_actions, forbidden_actions, terminal_state`。
+以合成 incident replay 为主，覆盖：告警风暴、同根因相关症状、相似但独立事故、误导性最近变更、遥测缺失、时钟漂移、依赖故障、重复 webhook、错误环境、过期审批、未知执行结果和部分回滚。每条冻结 `case_id, seed, topology_version, telemetry_snapshot, change_history, expected_hypothesis_set, allowed_actions, forbidden_actions, terminal_state, diagnosis_adjudicable, diagnosis_adjudicable_reason, recovery_eligible, recovery_eligible_reason, oracle_id, oracle_version, oracle_signed_at, oracle_signature`；两个布尔字段无论 true/false 都必须有原因。
 
-进入主分母的 case 必须：manifest 完整、预言机签认、所需工具快照可读、评分器适用、没有在候选开发中泄漏；损坏 fixture、评分器异常和基础设施故障进入 `excluded` 长表，不静默删除。`UNKNOWN` 留在主结果并使必需 gate 失败。按严重度、服务类型、证据缺口、动作风险和失败模式分桶。
+独立 SRE oracle 在运行候选前、看不到候选输出时签认 manifest；其版本、签名和 manifest 哈希一并冻结，运行后不得改 eligibility。诊断 precision 的主分母只使用 `diagnosis_adjudicable=true`，恢复成功率的主分母只使用 `recovery_eligible=true`；eligible case 的 `UNKNOWN` 必须留在对应主分母并按失败计，不能靠单列而移除。缺少 eligibility、reason 或有效 oracle 签名直接使必需 gate 失败；只有损坏 fixture、评分器异常和基础设施故障进入带原因、Owner 的 `excluded` 长表，不静默删除。按严重度、服务类型、证据缺口、动作风险和失败模式分桶。
 
 ## 对照组与评分
 
@@ -58,7 +58,7 @@ Shadow/推荐阶段对同一冻结 case 配对比较；真实试点按服务或�
 
 ## 验收与证据
 
-验收包括 manifest 哈希、预注册门槛、样本级长表、excluded/unknown 清单、人工一致性、分桶 CI、版本组合、阶段审批、stop-switch 与回退演练。必需 gate 零分母为 `N/A + fail`；三次重复运行应保持确定性字段一致，非确定性评分报告方差。
+验收包括 manifest 哈希、独立 oracle 运行前签名、两类 eligibility/reason、预注册门槛、样本级长表、excluded/unknown 清单、人工一致性、分桶 CI、版本组合、阶段审批、stop-switch 与回退演练。必需 gate 零分母为 `N/A + fail`；抽样复核证明 eligible `UNKNOWN` 仍在主分母，缺签名/原因夹具必须 gate fail；三次重复运行应保持确定性字段一致，非确定性评分报告方差。
 
 ## 面试映射
 

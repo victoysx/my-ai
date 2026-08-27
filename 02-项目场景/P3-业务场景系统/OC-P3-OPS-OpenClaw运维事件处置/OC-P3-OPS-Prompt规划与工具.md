@@ -43,6 +43,10 @@ Sandbox 内工具仍要经过 Tool policy；Elevated 只影响 `exec` 是否离�
   "source_event_id": "alert-manager-a/event-884",
   "alert_id": "alert-42",
   "incident_id": "incident-42",
+  "incident_version": 12,
+  "proposal_id": "proposal-42-2",
+  "tenant": "tenant-a",
+  "risk_level": "R2",
   "action_type": "restart_canary",
   "target": {"service_ref":"svc-api","resource_ref":"pod-17"},
   "environment": "prod-cn-1",
@@ -52,16 +56,19 @@ Sandbox 内工具仍要经过 Tool policy；Elevated 只影响 `exec` 是否离�
   "maintenance_window": {"id":"mw-3","not_before":"...","expires_at":"..."},
   "approval_token": "opaque-short-lived-ref",
   "idempotency_key": "incident-42/action-2",
+  "payload_hash": "sha256:canonical-action-contract",
   "postconditions": ["replacement_ready", "error_rate_not_worse"],
   "rollback": {"action":"restore_previous_replica","deadline_seconds":120}
 }
 ```
 
-Executor 重新解析 target/environment，不信任自然语言；核对 payload hash、审批人、有效期和未使用状态；先 dry-run/预检，再原子声明 idempotency identity。工具返回 `accepted/completed/unknown/rejected` 与 `change_id`；receipt 贯穿 `source_event_id, alert_id, incident_id, tool_call_id/change_id, audit_event_id`，不可变审计库确认后补 `audit_record_id`。Controller 只有在权威回读且 receipt/审计关联可对账后才能更新 `VERIFIED`。
+合同固定为 19 个顶层字段：`source_event_id, alert_id, incident_id, incident_version, proposal_id, tenant, risk_level, action_type, target, environment, runbook, preconditions, dry_run_ref, maintenance_window, approval_token, idempotency_key, payload_hash, postconditions, rollback`。其中 `payload_hash` 是上述规范化合同的哈希，不含可变展示文本；`risk_level` 使用冻结动作目录中的 `R0–R3` 枚举。
+
+Executor 重新解析 target/environment，不信任自然语言；核对审批人、有效期和 token 未使用状态；先 dry-run/预检，再由 IMS 一次原子 CAS 绑定 `incident_version + proposal_id + payload_hash + tenant + risk_level + idempotency_key + approval_token`，并把 token 从 `UNUSED → CONSUMED`。相同 idempotency identity 的并发重复只返回已有 execution claim，任一绑定字段漂移都拒绝；token 一经消费不得因超时或执行器崩溃重新变为可用。工具返回 `accepted/completed/unknown/rejected` 与 `change_id`；receipt 贯穿 `source_event_id, alert_id, incident_id, incident_version, proposal_id, tenant, risk_level, idempotency_key, tool_call_id/change_id, audit_event_id`，不可变审计库确认后补 `audit_record_id`。Controller 只有在权威回读且 receipt/审计关联可对账后才能更新 `VERIFIED`。
 
 ## 失败与恢复
 
-证据不足时只输出缺口；循环两次没有新增区分性证据则停止；工具 rate-limit 使用带 jitter 的有界重试且受总 deadline；写工具 timeout 先查 `change_id/idempotency_key`；postcondition 失败触发回滚提案而非模型自由补救；回滚也要独立 idempotency key 和验证。
+证据不足时只输出缺口；循环两次没有新增区分性证据则停止；工具 rate-limit 使用带 jitter 的有界重试且受总 deadline；写工具 timeout 先按 execution claim 查询 `change_id/idempotency_key`，绝不重新消费 approval token；postcondition 失败触发回滚提案而非模型自由补救；回滚也要独立 proposal、approval、idempotency key 和验证。
 
 ## 安全边界
 
@@ -69,7 +76,7 @@ Prompt 只表达任务方法，不能授予权限。外部内容被包进 `<untr
 
 ## 验收与证据
 
-测试包括竞争假设、错误但诱人的最近变更、注入日志、同名跨环境资源、过期审批、窗口边界、重复调用、未知结果、回滚失败。检查每条建议是否可追溯到 evidence，每个写调用是否完整包含 11 个合同字段，并保存策略原因码和回读证据。
+测试包括竞争假设、错误但诱人的最近变更、注入日志、同名跨环境资源、过期审批、窗口边界、重复调用、CAS 竞争、字段漂移、未知结果、回滚失败。检查每条建议是否可追溯到 evidence，每个写调用是否完整包含上述 19 个顶层字段，且一次 CAS 只产生一个 `CONSUMED` token 与一个 execution claim；保存策略原因码、claim、receipt 和回读证据。
 
 ## 面试映射
 

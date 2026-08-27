@@ -26,6 +26,15 @@ updated: 2026-08-27
 
 ```json5
 {
+  mcp: {
+    servers: {
+      ops: {
+        url: "https://ops-tools.internal.example/mcp",
+        transport: "streamable-http",
+        toolFilter: { include: ["incident_read", "evidence_query", "action_propose"] }
+      }
+    }
+  },
   agents: {
     ownership: "explicit",
     entries: {
@@ -33,12 +42,49 @@ updated: 2026-08-27
         workspace: "/srv/openclaw/workspaces/incident-controller",
         sandbox: { mode: "all", scope: "session", workspaceAccess: "ro" },
         tools: {
-          allow: ["sessions_spawn", "sessions_yield", "incident_read", "evidence_query", "action_propose"],
-          deny: ["exec", "write", "edit", "apply_patch"]
+          allow: ["sessions_spawn", "sessions_yield", "subagents", "ops__incident_read", "ops__evidence_query", "ops__action_propose"],
+          deny: ["exec", "write", "edit", "apply_patch", "process"],
+          sandbox: { tools: { alsoAllow: ["ops__incident_read", "ops__evidence_query", "ops__action_propose"] } }
         },
-        subagents: { maxSpawnDepth: 1, maxChildrenPerAgent: 3, maxConcurrent: 3 }
+        subagents: {
+          allowAgents: ["ops-log-reader", "ops-metric-reader", "ops-change-review"],
+          requireAgentId: true,
+          maxSpawnDepth: 1,
+          maxChildrenPerAgent: 3,
+          maxConcurrent: 3
+        }
+      },
+      "ops-log-reader": {
+        workspace: "/srv/openclaw/workspaces/ops-log-reader",
+        sandbox: { mode: "all", scope: "session", workspaceAccess: "ro" },
+        tools: {
+          allow: ["ops__incident_read", "ops__evidence_query"],
+          deny: ["ops__action_propose", "exec", "write", "edit", "apply_patch", "process"],
+          sandbox: { tools: { alsoAllow: ["ops__incident_read", "ops__evidence_query"] } }
+        }
+      },
+      "ops-metric-reader": {
+        workspace: "/srv/openclaw/workspaces/ops-metric-reader",
+        sandbox: { mode: "all", scope: "session", workspaceAccess: "ro" },
+        tools: {
+          allow: ["ops__incident_read", "ops__evidence_query"],
+          deny: ["ops__action_propose", "exec", "write", "edit", "apply_patch", "process"],
+          sandbox: { tools: { alsoAllow: ["ops__incident_read", "ops__evidence_query"] } }
+        }
+      },
+      "ops-change-review": {
+        workspace: "/srv/openclaw/workspaces/ops-change-review",
+        sandbox: { mode: "all", scope: "session", workspaceAccess: "ro" },
+        tools: {
+          allow: ["ops__incident_read", "ops__evidence_query"],
+          deny: ["ops__action_propose", "exec", "write", "edit", "apply_patch", "process"],
+          sandbox: { tools: { alsoAllow: ["ops__incident_read", "ops__evidence_query"] } }
+        }
       }
     }
+  },
+  tools: {
+    subagents: { tools: { deny: ["ops__action_propose"] } }
   },
   bindings: [
     { agentId: "incident-controller", match: { channel: "ops", accountId: "ops-prod" } }
@@ -46,7 +92,9 @@ updated: 2026-08-27
 }
 ```
 
-此代码块只示意官方文档当前描述的 `agents/bindings/sandbox/tools/subagents` 对象；具体 key 和 Channel match 字段必须由目标 release 的配置 schema/`openclaw doctor` 复核。`incident_read/evidence_query/action_propose` 是本项目自建 Plugin/MCP tools 名，不是 OpenClaw 内置工具。生产动作不放进 Controller 的通用工具集；`action_propose` 只写提案。独立 executor 服务以 IMS 审批事件为入口，校验业务身份/目标/环境/窗口并调用受控 API。官方说明 Workspace 是默认 cwd 而非安全边界，故仍需 session sandbox、只读 workspace、工具 deny 与网络出口策略。
+此代码块只示意官方文档当前描述的 `mcp.servers`、`agents/bindings/sandbox/tools/subagents` 对象；具体 key 和 Channel match 字段必须由目标 release 的配置 schema/`openclaw doctor` 复核。`ops` 是项目注册的 MCP server，`ops__incident_read/ops__evidence_query/ops__action_propose` 是该 server 暴露后的项目工具名，不是 OpenClaw 内置工具；实际 provider-safe 前缀必须以 `openclaw mcp tools ops` 的发现结果为准。Sandbox 有额外工具门，因此 Controller 和三个 specialist 都在各自 `tools.sandbox.tools.alsoAllow` 中精确列出 MCP 工具，未使用 `group:plugins`。
+
+Controller 显式拥有 `sessions_spawn/sessions_yield/subagents`：它用 `sessions_spawn.agentId` 选择三个已配置只读 specialist，并用 `subagents { action: "cancel", taskId }` 取消未完成 child。`allowAgents + requireAgentId` 阻止隐式落回 Controller profile；三个 specialist 自身只 allow 两个读工具，且 `tools.subagents.tools.deny` 再次禁止所有 child 的 `ops__action_propose`。默认 `maxSpawnDepth: 1` 使这些 leaf 不能继续 spawn。生产动作不放进 Controller 的通用工具集；`ops__action_propose` 只写 IMS 提案。独立 executor 服务以 IMS 审批事件为入口，校验业务身份/目标/环境/窗口并调用受控 API。
 
 ## 项目自定义 IngressTarget 合同
 
@@ -85,29 +133,71 @@ def handle_alert(envelope):
 
     snapshot = ims.compare_and_set(incident.id, incident.version, "TRIAGED")
     plan = choose_discriminating_queries(snapshot, budget=policy.evidence_budget)
-    children = spawn_readonly_specialists(plan, max_children=3, depth=1)
+    children = spawn_readonly_specialists(
+        plan,
+        agent_ids=["ops-log-reader", "ops-metric-reader", "ops-change-review"],
+        sandbox="require",
+        max_children=3,
+        depth=1,
+    )
     packets = yield_until(children, deadline=plan.deadline)
-    cancel_remaining(children, owner="incident-controller")
+    for child in unfinished(children):
+        subagents(action="cancel", taskId=child.task_id)  # Controller owns cancel
     evidence = verify_and_merge(packets, snapshot.subject, snapshot.window)
     hypotheses = rank_with_counterevidence(evidence)
     return ims.append_diagnosis(snapshot.id, snapshot.version, hypotheses, evidence.refs)
 
 def execute_approved(proposal, callback):
     current = ims.read(proposal.incident_id)
-    assert callback.incident_version == current.version
+    assert callback.incident_version == current.version == proposal.incident_version
+    assert callback.proposal_id == proposal.proposal_id
+    assert callback.tenant == proposal.tenant == current.tenant
+    assert callback.risk_level == proposal.risk_level
     assert policy.verify_exact_payload(callback.approval_token, proposal.payload_hash)
     assert inventory.resolve(proposal.target) == proposal.environment
     assert window.is_open(proposal.maintenance_window)
-    receipt = executor.execute_once(proposal, proposal.idempotency_key)
+
+    claim = ims.cas_claim_action(
+        incident_id=proposal.incident_id,
+        expected_incident_version=proposal.incident_version,
+        proposal_id=proposal.proposal_id,
+        payload_hash=proposal.payload_hash,
+        tenant=proposal.tenant,
+        risk_level=proposal.risk_level,
+        idempotency_key=proposal.idempotency_key,
+        approval_token=callback.approval_token,
+        expected_token_state="UNUSED",
+        next_token_state="CONSUMED",
+    )
+    receipt = executor.execute_once(proposal, claim.execution_claim_id)
     if receipt.state == "unknown":
         receipt = executor.reconcile(proposal.idempotency_key)
     verification = target.read_postconditions(proposal.target)
-    audit_record = audit.persist(receipt.audit_event_id, receipt)
-    assert audit_record.audit_record_id
-    return ims.record_change(receipt.with_audit_record(audit_record.audit_record_id), verification)
+
+    effect = ims.persist_effect_and_outbox_atomic(
+        incident_id=proposal.incident_id,
+        execution_claim_id=claim.execution_claim_id,
+        receipt=receipt,
+        postcondition=verification,
+        audit_status="AUDIT_PENDING",
+        freeze_new_writes=True,
+    )
+    try:
+        audit_record = audit.persist(effect.audit_event_id, effect.outbox_payload)
+    except AuditUnavailable:
+        audit_reconciler.enqueue(effect.outbox_id)
+        return effect  # side effect and postcondition are already durable in IMS
+
+    ims.mark_audit_committed(
+        effect.effect_id,
+        audit_record_id=audit_record.audit_record_id,
+        expected_audit_status="AUDIT_PENDING",
+    )
+    policy.unfreeze_writes_after_outbox_checkpoint(proposal.tenant, effect.outbox_id)
+    return ims.read_effect(effect.effect_id)
 ```
 
-所有 `EvidenceEnvelope/ExecutionReceipt` 贯穿 `source_event_id, alert_id, incident_id, state_version, run_id, tool_call_id/change_id, audit_event_id`，审计落盘后补 `audit_record_id`；没有 `audit_record_id` 只能标记“审计待持久化”，不能宣称审计完成。
+所有 `EvidenceEnvelope/ExecutionReceipt` 贯穿 `source_event_id, alert_id, incident_id, incident_version/state_version, run_id, proposal_id?, tenant, risk_level?, idempotency_key?, tool_call_id/change_id, audit_event_id`，审计落盘后补 `audit_record_id`。副作用发生后必须先在同一 IMS 事务中耐久保存 `execution receipt + postcondition + AUDIT_PENDING + outbox`，审计库是否可用都不能阻止这一步；审计失败冻结该 tenant/environment 的后续写动作，由幂等 reconciler 补写并把 `AUDIT_PENDING → AUDIT_COMMITTED`。没有 `audit_record_id` 只能标记“副作用已记录、审计待持久化”，不能漏记副作用，也不能宣称审计完成。
 
 ## 事故 SoT 与投影
 
@@ -115,7 +205,7 @@ OpenClaw Session 保存交互上下文，Task 记录后台运行，Agent memory 
 
 ## 失败与恢复
 
-`upsert_by_source_event` 防重复启动；specialist 返回 schema 不合法则丢弃并留审计；merge 后没有区分性证据则转人；审批回调与当前 version 不匹配则拒绝；executor unknown 只 reconcile；postcondition 未达则按已批准回滚合同执行或升级；恢复后禁止自动重放聊天中的写指令。
+`upsert_by_source_event` 防重复启动；specialist 返回 schema 不合法则丢弃并留审计；merge 后没有区分性证据则转人；审批回调与当前 version/tenant/risk/payload 不匹配则拒绝。`cas_claim_action` 在一个事务内绑定 `incident_version + proposal_id + payload_hash + tenant + risk_level + idempotency_key + approval_token` 并把 token 从 `UNUSED` 原子改为 `CONSUMED`；并发重复只能复用同一 execution claim，字段漂移直接拒绝。executor unknown 只 reconcile；postcondition 未达则按已批准回滚合同执行或升级；审计 pending 时从 IMS/outbox 恢复；禁止自动重放聊天中的写指令。
 
 ## 安全边界
 
@@ -123,7 +213,7 @@ OpenClaw Session 保存交互上下文，Task 记录后台运行，Agent memory 
 
 ## 验收与证据
 
-先静态校验目标版本配置，再在隔离环境运行固定夹具：重复 webhook 仅一个 incident、三个 child 不递归、Controller cancel 生效、过期 token 被拒、unknown 执行可对账、投递失败不重复变更。保存脱敏配置解析、`sandbox explain`、有效 tool policy、Task/Session/incident/change 关联表、API 回执和退出状态。
+先静态校验目标版本配置，并运行 `openclaw mcp doctor --probe`/`openclaw mcp tools ops`/`openclaw sandbox explain` 证明 MCP 注册、精确 sandbox allow 与三个 specialist profile 生效；再在隔离环境运行固定夹具：Controller 有 `subagents cancel`、child 无 `ops__action_propose`、重复 webhook 仅一个 incident、CAS 竞争只消耗一次 token、unknown 执行可对账、audit sink 故障仍先落 IMS/outbox 且冻结新写。保存有效 tool policy、Task/Session/incident/change/audit 关联表、API 回执和退出状态。
 
 ## 面试映射
 
@@ -140,6 +230,7 @@ OpenClaw Session 保存交互上下文，Task 记录后台运行，Agent memory 
 - [Agent bindings](https://docs.openclaw.ai/concepts/agent-bindings)：Binding 使用 channel/account/peer 等事实路由 Agent。
 - [Sandboxing](https://docs.openclaw.ai/gateway/sandboxing)：sandbox mode/scope/backend/workspaceAccess 决定工具执行位置和文件可见性。
 - [Sub-agents](https://docs.openclaw.ai/tools/subagents)：`sessions_spawn` 创建独立 child Session 和后台 Task，并受深度/child/并发限制。
+- [Configuration — tools and custom providers](https://docs.openclaw.ai/gateway/config-tools)：MCP server、Sandbox plugin/MCP 额外工具门与 `tools.subagents.tools` 的当前配置合同。
 - [Background tasks](https://docs.openclaw.ai/automation/tasks)：Task 状态用于后台工作对账，但不能替代 IMS。
 
 ## 相关导航

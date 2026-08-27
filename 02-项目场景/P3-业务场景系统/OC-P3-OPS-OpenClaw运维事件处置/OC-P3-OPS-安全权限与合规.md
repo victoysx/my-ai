@@ -36,7 +36,7 @@ updated: 2026-08-27
 
 每次调用传播 `enterprise_subject → oncall_role → incident_id → tenant → service_ref → environment → action_type → expiry`。Channel sender 先映射企业主体；Binding/Session 不是授权证据。Controller 只持查询和提案权；specialist 进一步限制为单事故、单源、只读；executor 在审批后通过 JIT 获取精确 target/action 能力，完成即撤销。
 
-高风险动作至少由服务 Owner 和安全/变更审批人分别批准；Incident Commander 对是否执行负责，但不能兼任所有批准角色。Token 绑定 `proposal_id, payload_hash, target, environment, runbook_version, window, approvers, single_use`。审批后任何字段变化都使 token 失效。
+高风险动作至少由服务 Owner 和安全/变更审批人分别批准；Incident Commander 对是否执行负责，但不能兼任所有批准角色。Token 绑定 `incident_version, proposal_id, payload_hash, tenant, risk_level, idempotency_key, target, environment, runbook_version, window, approvers, single_use`。审批后任何字段变化都使 token 失效；执行前由 IMS 原子 CAS 把 token 从 `UNUSED → CONSUMED`，不能在 executor timeout 后重新放回可用池。
 
 ## OpenClaw 控制与业务控制的组合
 
@@ -57,7 +57,7 @@ Sandbox 决定工具在哪里执行，Tool policy 决定工具是否可见/允�
 
 ## 失败与恢复
 
-发现凭据进入 Prompt/日志时立即冻结相关 Agent 和写工具、吊销 JIT 能力、隔离证据、轮换密钥并按访问日志定界。审计 exporter 故障时本地不可变队列积压且冻结高风险动作；策略服务不可用时 fail closed；撤销失败则将主体加入 deny list 并人工确认恢复。
+发现凭据进入 Prompt/日志时立即冻结相关 Agent 和写工具、吊销 JIT 能力、隔离证据、轮换密钥并按访问日志定界。副作用发生后即使审计 sink 故障，也必须先由 IMS 原子耐久保存 receipt、postcondition、`AUDIT_PENDING` 与 outbox，再冻结对应 tenant/environment 的全部新写；reconciler 按 `audit_event_id` 幂等补审计并对账，不能因 audit 写失败漏记已经发生的副作用。策略服务不可用时 fail closed；撤销失败则将主体加入 deny list 并人工确认恢复。
 
 ## 安全边界
 

@@ -20,23 +20,41 @@ updated: 2026-08-27
 
 ## 最坏上界模型
 
-设突发窗口内原始告警 `A`，去重/关联后 incident `I ≤ A`；每个事故最多 `S` 个 specialist，每个 specialist 最多 `Q` 次遥测查询、`M` 次模型调用，查询重试上限 `R`，Controller 调用 `C`。建议按硬上界而非平均值预算：
+设突发窗口 `W` 秒内原始告警 `A`，去重/关联后 incident `I ≤ A`；每个事故最多 `S` 个 specialist，每个 specialist 最多 `Q` 次遥测查询、`M` 次模型调用，查询重试上限 `R`，Controller 模型调用 `C`、工具调用 `controller_tool_calls`。冻结每次模型调用总 token 上限 `T_call=max_tokens_per_call`、每次遥测查询扫描上限 `B_query=max_scan_bytes_per_query`。按硬上界而非平均值预算：
 
 ```text
 max_tool_calls = I × (S × Q × (1 + R) + controller_tool_calls)
 max_model_calls = I × (C + S × M)
-max_children = min(I × S, global_child_lane, provider_limit, telemetry_limit)
+max_children_active = min(I × S, global_child_slots, provider_model_slots, telemetry_concurrency_slots)
+provider_model_calls_in_window ≤ provider_model_qps × W
+telemetry_queries_in_window ≤ telemetry_qps × W
 ```
 
-示例仅作容量演算：若策略冻结 `I=40, S=3, Q=4, R=1, controller_tool_calls=3`，最坏工具调用为 `40 × (3×4×2+3)=1080`；这不是压测结果。递归深度固定为 1，child 不得再 spawn，避免 `S^depth` 扇出。重试共享 incident 总 deadline 与 retry budget，不能每层独立重试放大。
+`max_children_active` 的四个输入量纲都是并发 slots；QPS 不能直接放进 `min`，必须先乘冻结窗口 `W` 得到窗口内调用数约束。示例仅作容量演算：若策略冻结 `I=40, S=3, Q=4, R=1, controller_tool_calls=3`，最坏工具调用为 `40 × (3×4×2+3)=1080`；这不是压测结果。递归深度固定为 1，child 不得再 spawn，避免 `S^depth` 扇出。重试共享 incident 总 deadline 与 retry budget，不能每层独立重试放大。
+
+## 每事故与突发成本硬上界
+
+发布组合冻结 `price_catalog_version, currency, effective_at`，以及模型输入/输出 token 单价 `P_model_in/P_model_out`、各工具请求单价 `P_tool_request[type]`、遥测扫描字节单价 `P_scan_byte[source]`。若供应商只给统一 token 单价，则把输入/输出都取该目录中的最坏单价；任何未登记价格的 model/tool 不得参与自动处置。为便于执行门禁，令 `P_model_max`、`P_tool_max`、`P_scan_max` 分别是本发布组合中允许项的冻结最坏单价：
+
+```text
+max_tokens_per_incident = (C + S × M) × T_call
+max_scan_bytes_per_incident = S × Q × (1 + R) × B_query
+max_cost_per_incident =
+  max_tokens_per_incident × P_model_max
+  + (S × Q × (1 + R) + controller_tool_calls) × P_tool_max
+  + max_scan_bytes_per_incident × P_scan_max
+max_burst_cost = I × max_cost_per_incident
+```
+
+`max_cost_per_incident` 是冻结货币单位/incident，`max_burst_cost` 是同一货币单位/窗口 `W`；税费、网络和人工成本若适用，必须在价格目录另设最坏项后再放行，不能假设为零。Controller 在每个 model/tool call 前用已用量加该调用最坏预估做 admission；token、扫描字节、单事故成本或突发成本任一将越界，就取消可选 child、禁止新模型/遥测调用并转 `evidence-only + NEEDS_HUMAN`，不得临时换到未冻结价格或更宽权限的 provider/tool。
 
 ## 阶段预算和背压
 
 | 阶段 | 预算对象 | 超限行为 |
 |---|---|---|
 | admission/dedupe | CPU、IMS CAS、队列深度 | 先聚合低严重度重复事件 |
-| evidence | 查询并发、扫描字节、provider QPS | 每源 semaphore、缩窗、取消低区分度查询 |
-| diagnosis | token、模型并发、deadline | 减少可选 specialist，输出未决假设 |
+| evidence | 查询并发、`max_scan_bytes_per_query`、telemetry QPS/窗口 | 每源 semaphore、缩窗、超预算转 evidence-only |
+| diagnosis | `max_tokens_per_call`、模型 slots/QPS、deadline | 减少可选 specialist，超预算停止新调用并输出未决假设 |
 | approval | 值班/审批人容量 | 冻结新写提案，按严重度排队 |
 | execution/verify | 每服务并发、变更锁、稳定窗 | 单服务串行，未知结果先对账 |
 | delivery | Channel rate limit | 合并进度，最终状态优先 |
@@ -45,7 +63,7 @@ max_children = min(I × S, global_child_lane, provider_limit, telemetry_limit)
 
 ## 成本归因
 
-按 `incident_id/run_id/specialist_id` 记录输入/输出 token、模型、遥测扫描量、工具请求、缓存命中、人工分钟、审批等待和执行资源。核心单位为“每个已关闭且证据完整事故的总成本”，同时报告未关闭、转人工和误建议成本；仅除以成功事故会隐藏失败浪费。缓存键包含 incident、主体、证据版本和策略版本，禁止跨事故复用敏感正文。
+按 `incident_id/run_id/specialist_id` 记录输入/输出 token、模型、遥测扫描量、工具请求、冻结价格目录版本、已用/剩余硬预算、缓存命中、人工分钟、审批等待和执行资源。核心单位为“每个已关闭且证据完整事故的总成本”，同时报告未关闭、转人工和误建议成本；仅除以成功事故会隐藏失败浪费。缓存键包含 incident、主体、证据版本和策略版本，禁止跨事故复用敏感正文。
 
 ## 降级梯
 
@@ -53,7 +71,7 @@ max_children = min(I × S, global_child_lane, provider_limit, telemetry_limit)
 
 ## 失败与恢复
 
-Provider 429、遥测超时和队列积压分别熔断，避免共享重试风暴；child timeout 由 Controller 取消；模型 outage 切 evidence-only，不静默换低质量模型给高风险建议；人工队列超载时不自动放宽批准。恢复采用逐级降载解除并观察错误预算，不一次性放开 backlog。
+Provider 429、遥测超时和队列积压分别熔断，避免共享重试风暴；child timeout 由 Controller 取消；模型 outage 或任一硬预算越界切 evidence-only，不静默换低质量/未定价模型给高风险建议；人工队列超载时不自动放宽批准。恢复采用逐级降载解除并观察错误预算，不一次性放开 backlog；新的价格目录只能作为新发布组合重新评审，不能中途重置事故预算。
 
 ## 安全边界
 
@@ -61,7 +79,7 @@ Provider 429、遥测超时和队列积压分别熔断，避免共享重试风�
 
 ## 验收与证据
 
-压测包含 steady、burst、单服务热点、遥测 429、模型 429、审批拥塞和取消风暴；验证最坏工具/模型/child 上界、同服务写锁、队列优先级、人工容量与降级转换。保存负载 manifest、逐阶段直方图、调用长表、成本归因和无重复副作用断言。
+压测包含 steady、burst、单服务热点、遥测 429、模型 429、审批拥塞和取消风暴；验证最坏工具/模型/child slots、QPS×窗口、token/call、scan bytes/query、单事故/突发成本上界、同服务写锁、队列优先级、人工容量与 evidence-only 转换。保存负载 manifest、冻结价格目录、逐阶段直方图、调用长表、预算拒绝原因、成本归因和无重复副作用断言。
 
 ## 面试映射
 

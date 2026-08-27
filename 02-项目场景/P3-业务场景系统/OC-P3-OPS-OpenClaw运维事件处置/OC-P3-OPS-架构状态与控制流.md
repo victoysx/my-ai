@@ -55,7 +55,9 @@ source_event_id -> alert_id -> incident_id/state_version
   -> audit_event_id -> audit_record_id
 ```
 
-`source_event_id` 由来源系统给出，`alert_id` 是 admission 规范化后的稳定告警标识；`audit_event_id` 在状态/工具事件产生点生成，`audit_record_id` 只有不可变审计库确认持久化后返回。每个状态转移和 `EvidenceEnvelope/ReviewEnvelope/ExecutionReceipt` 至少携带可用的上述前缀与当前 `incident_id/state_version`，receipt 还必须携带 `tool_call_id/change_id/idempotency_key/status/audit_event_id/audit_record_id?`。陈旧 `state_version` 一律拒绝，重试生成新 attempt 但复用业务 idempotency identity。
+`source_event_id` 由来源系统给出，`alert_id` 是 admission 规范化后的稳定告警标识；`audit_event_id` 在状态/工具事件产生点生成，`audit_record_id` 只有不可变审计库确认持久化后返回。每个状态转移和 `EvidenceEnvelope/ReviewEnvelope/ExecutionReceipt` 至少携带可用的上述前缀与当前 `incident_id/state_version`，receipt 还必须携带 `proposal_id/tenant/risk_level/payload_hash/tool_call_id/change_id/idempotency_key/status/audit_event_id/audit_record_id?`。陈旧 `state_version` 一律拒绝，重试生成新 attempt 但复用业务 idempotency identity。
+
+业务状态机旁有正交审计状态 `AUDIT_PENDING → AUDIT_COMMITTED | AUDIT_RECONCILE_REQUIRED`。副作用完成后，executor 必须先把 receipt、权威 postcondition 回读、`AUDIT_PENDING` 和 outbox 事件原子耐久写入 IMS，随后才尝试不可变审计库；sink 失败不得抹掉或回滚已经发生的副作用，而是保持 tenant/environment 写冻结，由幂等 reconciler 按 `audit_event_id/outbox_id` 补写并对账。只有拿到 `audit_record_id` 且 outbox checkpoint 连续后才能解除冻结。
 
 ## 多 Agent 并行合同
 
@@ -65,11 +67,11 @@ Controller 是唯一计划、预算、合并和取消 Owner。日志、指标、
 
 ## 恢复顺序
 
-Gateway/Controller 重启后先按 `source_event_id/alert_id/incident_id` 读取 IMS 当前版本，再列出仍在运行的 Task/child，按 `run_id` 对账并取消孤儿；然后查询变更平台确认未知副作用，并按 `audit_event_id/audit_record_id` 核对审计落盘，最后才恢复证据采集。恢复流程不得从上一条聊天消息推断“是否已执行”。
+Gateway/Controller 重启后先按 `source_event_id/alert_id/incident_id` 读取 IMS 当前版本，再列出仍在运行的 Task/child，按 `run_id` 对账并取消孤儿；然后查询变更平台确认未知副作用，扫描 IMS/outbox 的 `AUDIT_PENDING/AUDIT_RECONCILE_REQUIRED` 并按 `audit_event_id/audit_record_id` 核对审计落盘，最后才恢复证据采集。恢复流程不得从上一条聊天消息推断“是否已执行”。
 
 ## 失败与恢复
 
-事件乱序按 IMS version 拒绝；specialist 超时返回 `PARTIAL`；merge 冲突进入人工；批准时 payload 已变化则重新提案；执行结果未知先回读，不盲重试；投递失败只重投交付，不重做变更；IMS 不可用时冻结全部写动作并让值班人员按外部 Runbook 接管。
+事件乱序按 IMS version 拒绝；specialist 超时返回 `PARTIAL`；merge 冲突进入人工；批准时 payload 已变化则重新提案；执行结果未知先回读，不盲重试；投递失败只重投交付，不重做变更；审计 sink 失败只从 IMS/outbox 补审计，冻结期间不接受新写；IMS 不可用时冻结全部写动作并让值班人员按外部 Runbook 接管。
 
 ## 安全边界
 

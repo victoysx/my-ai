@@ -33,7 +33,7 @@ source_event_id -> alert_id -> incident_id -> incident_version -> run_id -> atte
   -> audit_event_id -> audit_record_id
 ```
 
-Trace 记录 stage、duration、status、retry、policy_version、model/provider、prompt hash、tool schema/version、target alias、environment、approval decision、change state 和证据 locator；每个状态/工具事件先分配 `audit_event_id`，不可变库持久化后返回 `audit_record_id`，异步 exporter 必须保留二者映射。Execution receipt 关联 `source_event_id/alert_id/incident_id/tool_call_id/change_id/audit_event_id/audit_record_id`，未知结果也必须产生可对账 receipt。日志不记录 Prompt 正文、日志正文、secret、原始 token 或未脱敏用户数据。Prometheus/OTel 只说明 OpenClaw 运行面，服务恢复仍以 IMS/目标系统后置条件为准。
+Trace 记录 stage、duration、status、retry、policy_version、model/provider、prompt hash、tool schema/version、target alias、environment、approval decision、change state 和证据 locator；每个状态/工具事件先分配 `audit_event_id`，不可变库持久化后返回 `audit_record_id`。Execution receipt 关联 `source_event_id/alert_id/incident_id/incident_version/proposal_id/tenant/risk_level/idempotency_key/tool_call_id/change_id/audit_event_id/audit_record_id?`，未知结果也必须产生可对账 receipt。副作用后的 receipt、postcondition、`AUDIT_PENDING` 和 outbox 先在 IMS 同一事务中耐久化；异步 exporter/reconciler 必须保留 `audit_event_id → outbox_id → audit_record_id` 映射。日志不记录 Prompt 正文、日志正文、secret、原始 token 或未脱敏用户数据。Prometheus/OTel 只说明 OpenClaw 运行面，服务恢复仍以 IMS/目标系统后置条件为准。
 
 ## 关键 SLI 与告警
 
@@ -53,13 +53,13 @@ Trace 记录 stage、duration、status、retry、policy_version、model/provider
 | Task queue backlog | 限制 worker | 优先严重事故、取消低优先 child | drain 曲线、无重复 child/action |
 | 模型 outage | provider timeout/429 | evidence-only + human command | 熔断、恢复探测、版本未漂移 |
 | Tool 部分失败 | accepted 后连接断 | `UNKNOWN`，按幂等键回读 | change reconcile、零重复副作用 |
-| Audit exporter failure | 阻断 sink | 本地不可变缓冲、冻结高风险写 | checkpoint 连续、补传无缺口 |
+| Audit exporter failure | 副作用后阻断 sink | IMS 原子保存 receipt/postcondition/AUDIT_PENDING/outbox，冻结该 tenant/environment 全部新写 | 幂等补传、`audit_record_id` 回填、checkpoint 连续、与 executor side effect 对账无缺口 |
 
 每次演练冻结 RTO/RPO 建议目标、环境、输入、时间、owner 和退出条件。恢复先 IMS，再 change/executor，再 Task/child，最后重建 chat projection；只有验证无 orphan、无重复副作用、审计连续并通过 smoke 才解除写冻结。
 
 ## 失败与恢复
 
-配置热更新失败回退上一组合版本；Secret resolution 失败时不以旧明文兜底；Gateway 重启 recovery 对未终结 Task 和 executor receipt 做双向对账；Channel outage 仅影响交付；备份恢复到隔离环境后验证 IMS version、approval 消耗状态、idempotency ledger 和审计链。
+配置热更新失败回退上一组合版本；Secret resolution 失败时不以旧明文兜底；Gateway 重启 recovery 对未终结 Task 和 executor receipt 做双向对账；Channel outage 仅影响交付；审计 sink 恢复时从 IMS/outbox 按 `audit_event_id` 幂等补写，核对 side effect/receipt/postcondition 后才解除写冻结；备份恢复到隔离环境后验证 IMS version、approval 消耗状态、idempotency ledger、outbox checkpoint 和审计链。
 
 ## 安全边界
 
