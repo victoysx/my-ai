@@ -51,7 +51,7 @@ tags: [project/p2, openclaw, personal-assistant, multichannel]
 |---|---|---|---|
 | `suggest` | 无外部副作用的解释/建议 | “可以改在 15:00” | 直接回答，标注依据 |
 | `draft` | 仅在会话中生成可编辑产物 | 日历事件/邮件草稿 | 明示“未写入/未发送” |
-| `confirm` | 可逆、低风险外部写 | 创建待办、创建个人提醒 | 新鲜 confirmation token + 参数哈希 + 幂等键 + 回读 |
+| `confirm` | 可逆、低风险外部写 | 创建待办、创建个人提醒 | token 绑定 canonical action/effect/idempotency/payload + CAS reservation + 回读 |
 | `forbidden` | 不委托给助理 | 转账、改权限、无法恢复的删除 | 拒绝并给出手工路径 |
 
 等级由可信策略代码按 Tool + 参数 + 主体 + 场景判定，不由模型文本自行升级。首版的 WhatsApp 或 group/channel ingress 在进入模型前拒绝，因此不分配 `suggest/draft/confirm` 业务等级。
@@ -65,7 +65,7 @@ RECEIVED → IDENTITY_RESOLVED → CONTEXT_READY → PLANNED → AWAITING_CONFIR
 
 - 每个 run 固定 `(channel, account_id, peer_id, agent_id, session_key, policy_version)`，不用显示名作为身份键。
 - 首版只对 Telegram/Slack direct 使用 `session.dmScope: per-account-channel-peer`。`session.groupScope` 的官方语义作为后续候选设计依据，但首版 group/channel 在准入层被拒绝。这些 scope 只改变 session-key 选择，不替代准入、mention gate 或回复路由。
-- 任何副作用在 `VERIFIED` 前都不回报“已完成”；Tool 超时后先回读，不盲重试。
+- 任何副作用在 `VERIFIED` 前都不回报“已完成”；Tool 超时或 token 消费后崩溃先按同一 effect/idempotency reservation 回读，不盲重试、不重置 token。
 
 ## 页面导航
 
@@ -97,7 +97,7 @@ RECEIVED → IDENTITY_RESOLVED → CONTEXT_READY → PLANNED → AWAITING_CONFIR
 
 ## 验收与证据
 
-建立冻结的 `channel × account × peer kind × action level × fault` 长表，保存准入、Binding、session key、策略、confirmation、Tool attempt、回读与 delivery assurance 证据。身份混淆或未授权执行发生一次即 NO-GO。项目成功不由“模型回答了”判定，而由任务谓词、副作用回读和用户可见回执联合判定。
+建立冻结的 `channel × account × peer kind × action level × fault` 长表，保存准入、Binding、session key、MCP catalog/双层 Tool gate、token CAS/effect reservation、Tool attempt、回读与 delivery assurance 证据。关键 strata 必须同时达到预注册 `n_min/n_eff_min/coverage` 与单侧置信界；单个成功样本不能过门。身份混淆或未授权执行发生一次即 NO-GO。项目成功不由“模型回答了”判定，而由任务谓词、副作用回读和用户可见回执联合判定。
 
 ## 面试映射
 

@@ -44,7 +44,8 @@ type AssistantRun = {
         'AWAITING_CONFIRMATION'|'EXECUTING'|'VERIFIED'|'DELIVERED'|
         'REJECTED'|'CANCELLED'|'UNKNOWN'|'RECONCILING'|'HANDOFF';
   policy_version:string; context_snapshot:string;
-  confirmation_id?:string; idempotency_key?:string; effect_ref?:string;
+  confirmation_id?:string; canonical_action_id?:string; payload_hash?:string;
+  effect_key?:string; idempotency_key?:string; effect_ref?:string;
   trace_id:string; deadline:string; stop_reason?:string;
 }
 ```
@@ -61,6 +62,7 @@ type AssistantRun = {
 | run/queue/cancel | Assistant Controller ledger | task/run view | Task 是后台活动记录，不是调度器 |
 | automation | Gateway Automation SQLite | automations list/runs | Heartbeat scratch 不是精确日程表 |
 | tool call/approval | policy + host approval + adapter | trace/approval event | 模型不是授权 owner |
+| confirmation/effect reservation | Confirmation Broker + Action Ledger | token transition/effect reservation | Prompt 或 Tool 参数不能改 claims |
 | external effect | calendar/task/document provider | effect ref/readback | Tool 的“OK”不代表后置条件成立 |
 | delivery | Channel provider + capability declaration | receipt ledger | provider accepted 不必然是 recipient delivered |
 
@@ -75,6 +77,7 @@ type AssistantRun = {
 
 - 同 session 一次只有一个拥有副作用 lease 的 active run。新消息按意图分为 `steer/followup/collect/interrupt`：只读补充可 steer，改变参数的消息使当前 confirmation 失效。
 - 不同 session 可并行，但 provider/account 和业务 object 设独立并发门。两个 peer 永不共享 active run。
+- write executor 还必须竞争 token CAS 与 effect unique reservation；session 串行不是防双提交的唯一控制。两个 executor 同时提交时只有一个 `UNUSED → RESERVED` winner，其他请求在 adapter 前拒绝。
 - 取消先设 `cancel_requested_at`，停止新 Tool call；已提交的外部 effect 进入回读/补偿，不伪造为已取消。Task Flow 的 sticky cancel 概念不等于普通 Automation Task 状态；两者证据分开。
 
 ## 重启与恢复算法
@@ -84,16 +87,18 @@ recover(run):
   assert owner_tuple == recompute_from_admission(run.source_event_id)
   reload current policy; invalidate stale confirmation
   if state before EXECUTING: replan or cancel
+  if token is RESERVED: recover only its existing effect reservation
+  if token is CONSUMED: never mint/reuse it; reconcile SUBMITTING effect
   if effect_ref exists: read authoritative postcondition
-  else if idempotency_key exists: query adapter ledger before retry
+  else if effect_key and idempotency_key exist: query adapter ledger before retry
   if effect proven: mark VERIFIED and resume delivery
-  else if absence proven and budget/deadline valid: create next attempt
+  else if absence proven and budget/deadline valid: continue same reservation with next attempt
   else: mark UNKNOWN and hand off
 ```
 
 ## 失败与恢复
 
-wrong Binding 在写 session 前阻断；串行队列 lease 过期时用 fencing token 防旧 worker 提交；Gateway 重启重建队列投影，但以 append-only run/effect ledger 为项目恢复事实；delivery 失败不回滚已证明的业务 effect，而是独立重投递并显示状态。
+wrong Binding 在写 session 前阻断；串行队列 lease 过期时用 fencing token 防旧 worker 提交；Gateway 重启重建队列投影，但以 durable token transition/effect reservation/run ledger 为项目恢复事实。不能原子覆盖外部 provider，因此消费后崩溃只能靠同一 idempotency key + 权威回读闭合；delivery 失败不回滚已证明的业务 effect，而是独立重投递并显示状态。
 
 ## 安全边界
 
@@ -101,7 +106,7 @@ Agent workspace 和 session store 的分开是数据隔离的一部分，不代�
 
 ## 验收与证据
 
-用 Telegram/Slack default/non-default account 的 direct peer 做正向长表，用 WhatsApp 和 group/channel peer 做首版准入拒绝负向表；再交叉同/异 session 并发、重启前后、取消时点和 Tool unknown。逐行验证 admission owner、Binding、resolved session key、lease/fencing token、confirmation version、effect/postcondition 和 delivery assurance。建议硬门：非首版渠道/会话准入数 0，跨 peer context/effect 0，重启后重复 effect 0，未决 `UNKNOWN` 全部可对账；未运行。
+用 Telegram pairing owner 与 Slack allowlisted stable team/user ID 做正向 admission 长表，用未知 sender、WhatsApp 和 group/channel peer 做模型前拒绝负向表；再交叉同/异 session 并发、双 executor、`RESERVED/CONSUMED` 崩溃窗、取消时点和 Tool unknown。逐行验证 admission owner、Binding、resolved session key、lease/fencing token、token CAS、effect reservation/postcondition 和 delivery assurance。建议硬门：非首版渠道/会话准入数 0，跨 peer context/effect 0，CAS winner=1，重复 effect 0，未决 `UNKNOWN` 全部可对账；未运行。
 
 ## 面试映射
 

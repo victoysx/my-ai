@@ -85,7 +85,7 @@ tags: [project/p2, incident, interview, drills]
 
 ### 范围与注入
 
-对合成 task.create 生成一枚 5 分钟教学有效期 token，在确认后、adapter 调用前推进可控时钟超过 `expires_at`。
+对合成 `pa-business__task_create` 生成一枚 5 分钟教学有效期 token，claims 固定 canonical action/effect/idempotency/payload；在确认后、effect reservation 前推进可控时钟超过 `expires_at`。
 
 ### 时间线
 
@@ -93,19 +93,19 @@ tags: [project/p2, incident, interview, drills]
 |---|---|---|
 | T+0s | 展示 canonical task diff | `AWAITING_CONFIRMATION` |
 | T+4m59s | owner 确认 | confirmation event 已记录 |
-| T+5m01s | executor 二次校验 token | `CANCELLED: CONFIRMATION_EXPIRED` |
+| T+5m01s | executor 在 token CAS 前二次校验 | `CANCELLED: CONFIRMATION_EXPIRED`；CAS rowcount=0 |
 | T+5m02s | adapter/sink 回读 | call/effect count = 0 |
 | T+5m10s | 向 owner 重显当前 diff | 需新 token，旧 token 不可重放 |
 
 ### 影响与证据
 
-预期影响是待办未创建且用户需再确认；这是安全拒绝而不是 task failure 隐藏。证据为 token claims hash、monotonic/wall-clock pair、confirmation event、executor deny、adapter call count 0 和新旧 diff。
+预期影响是待办未创建且用户需再确认；这是安全拒绝而不是 task failure 隐藏。证据为全量 token claims hash、monotonic/wall-clock pair、confirmation event、CAS rowcount、effect reservation count=0、adapter call count=0 和新旧 diff。
 
 ### 根因、缓解与恢复
 
 - 根因假设：队列等待跨过 token TTL，且执行器不能信任确认入队时的旧校验。
 - 即时缓解：作废 token，不调 Tool，显示为什么需重确认。
-- 长期修复：在 Tool boundary 重校 principal/session/args/policy/expiry/nonce，队列优先级不能延长 token。
+- 长期修复：在 Tool boundary 重校 principal/session/canonical action/effect/idempotency/payload/policy/expiry/nonce，队列优先级不能延长 token。
 - 恢复门：expiry 边界前后 1ms、时钟回拨、重启、改参、跨 session 全部契约测试通过。
 - 回归用例：`AUTH-CONFIRM-EXPIRY-003`。
 - 剩余风险：分布时钟偏差；用受控时间源、短 TTL 和服务端判定，不由模型解释“差不多过期”。

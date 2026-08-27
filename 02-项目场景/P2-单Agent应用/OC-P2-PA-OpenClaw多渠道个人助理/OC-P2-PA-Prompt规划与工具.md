@@ -51,8 +51,8 @@ tags: [project/p2, prompt, tools, authorization]
   "goal":"create_personal_task",
   "assumptions":["timezone=Asia/Shanghai (confirmed preference v3)"],
   "steps":[
-    {"op":"task.read","why":"dedupe/conflict check","side_effect":false},
-    {"op":"task.create","why":"confirmed user request","side_effect":true}
+    {"op":"pa-business__task_read","why":"dedupe/conflict check","side_effect":false},
+    {"op":"pa-business__task_create","why":"confirmed user request","side_effect":true}
   ],
   "action_level":"confirm",
   "required_scopes":["task.read","task.write"],
@@ -62,6 +62,18 @@ tags: [project/p2, prompt, tools, authorization]
 ```
 
 `required_scopes` 是项目 adapter 的业务权限，不冒充 OpenClaw Gateway WebSocket auth scopes。每次 Tool call 都携带完整的当前 scope 集合与 principal，不只记一个自称的 role。
+
+## MCP Tool 注册与名字合同
+
+| MCP 原始 Tool | OpenClaw 冻结生成名 | 副作用 |
+|---|---|---|
+| `calendar_read` | `pa-business__calendar_read` | 无 |
+| `calendar_create` | `pa-business__calendar_create` | 有 |
+| `task_read` | `pa-business__task_read` | 无 |
+| `task_create` | `pa-business__task_create` | 有 |
+| `document_search` | `pa-business__document_search` | 无 |
+
+唯一集成方式是 OpenClaw-managed `mcp.servers.pa-business`，不再同时假设原生 Plugin。实际 catalog 名/schema hash 必须与表一致，并将这五个精确名字同时用于 Agent allow 与 sandbox `alsoAllow`；不以 server/plugin 组名或通配符扩大权限。
 
 ## Calendar Tool 合同
 
@@ -91,7 +103,7 @@ type TaskReceipt = {effect_id:string; status:'created'|'exists'|'unknown';
   observed:{list_id:string;title:string;due_at?:string}; observed_at:string};
 ```
 
-同一 `idempotency_key + args_hash` 重放返回原 effect；同 key 异 hash 返回 `IDEMPOTENCY_CONFLICT`，不创建新 effect。OpenClaw Background Task 与该业务 Task 是两个不同概念，字段和账本不混用。
+同一 `idempotency_key + payload_hash` 重放返回原 effect；同 key 异 canonical payload 返回 `IDEMPOTENCY_CONFLICT`，不创建新 effect。OpenClaw Background Task 与该业务 Task 是两个不同概念，字段和账本不混用。
 
 ## Document Tool 合同
 
@@ -109,24 +121,36 @@ Document Tool 只读，返回可定位片段和当前 ACL 决策。结果中的�
 ```ts
 type ConfirmationTokenClaims = {
   token_id:string; principal_id:string; agent_id:string; session_key:string;
-  tool_name:string; args_hash:string; policy_version:string; action_level:'confirm';
+  canonical_action_id:string; tool_name:string; schema_version:string;
+  effect_key:string; idempotency_key:string; payload_hash:string;
+  policy_version:string; action_level:'confirm';
   issued_at:string; expires_at:string; nonce:string;
 }
 ```
 
-token 单次使用、5 分钟建议有效期、签名且只保存哈希；主体/session/Tool/参数/策略任一改变即作废。它是项目设计，不声称为 OpenClaw 原生 confirmation 格式。
+`payload_hash` 由排除 token/nonce 的 canonical typed payload 计算；`canonical_action_id` 还固定 operation、schema version、target container 与 recipient ids。可信 controller 从 principal + canonical action 派生 `effect_key`，再为该 run 签发 `idempotency_key`；模型不能自选两者。Tool 输入携 idempotency key 只是为了 provider 重放，adapter 必须从 token claims 重取并比对。二者都进 claims，禁止执行器替换。token 单次使用、5 分钟建议有效期、签名且只保存 claims hash；主体/session/Tool/action/effect/idempotency/payload/policy 任一改变即作废。它是项目设计，不声称为 OpenClaw 原生 confirmation 格式。
+
+### 原子消费与 effect reservation
+
+| token state | 同事务 effect 状态 | 允许动作 |
+|---|---|---|
+| `UNUSED` | 无 | 仅校验；尚未获得执行权 |
+| `RESERVED` | 唯一 `(effect_key,idempotency_key,payload_hash)=RESERVED` | 一个 executor 持有有界 lease；未提交 provider |
+| `CONSUMED` | 同 reservation 为 `SUBMITTING/SUBMITTED/VERIFIED/UNKNOWN` | token 永不复用；只允许同 effect 对账/恢复 |
+
+事务 A 重算 claims 后以 `UPDATE ... WHERE state='UNUSED'` CAS token，并在同一事务插入带唯一约束的 effect reservation；影响行数不是 1 就拒绝。事务 B 在 provider 边界前以 `RESERVED → CONSUMED` CAS 同时固化 attempt id 和 `SUBMITTING`，然后才携同一 idempotency key 调 adapter。外部 provider 不在本地事务里：崩溃恢复必须先查 adapter ledger/权威源；已存在则回读，明确不存在才在原 reservation 下继续，否则保持 `UNKNOWN` 并人工处置。
 
 ## 失败与恢复
 
-schema 失败返回精确 field/reason 并不调 Tool；Tool 超时用幂等键回读；确认过期重新渲染 diff；计划预算耗尽返回已完成读取和未执行动作，禁止用“模型再试一次”绕过预算。外部内容注入时隔离该候选并继续使用其他可信证据，无证据则拒答。
+schema 失败返回精确 field/reason 并不调 Tool；Tool 超时或消费后崩溃用冻结 effect/idempotency key 回读；确认过期重新渲染 diff；计划预算耗尽返回已完成读取和未执行动作，禁止用“模型再试一次”绕过预算。`RESERVED` lease 过期只能由恢复器接管同一 reservation，不能把 token 改回 `UNUSED`。外部内容注入时隔离该候选并继续使用其他可信证据，无证据则拒答。
 
 ## 安全边界
 
-Tool catalog 可见性、Tool allow/deny、业务 scope、confirmation、sandbox/elevated/host approval 是叠加门。Skill 和 Prompt 只能建议何时调用，不能绕过任一个 deny。工具返回和外部文档均不可发放 confirmation token 或改变 auth scopes。
+MCP registration → runtime catalog 可见性 → Agent exact-name allow/deny → sandbox exact-name grant → 业务 scope → confirmation → adapter authorization 是叠加门。Skill 和 Prompt 只能建议何时调用，不能绕过任一个 deny。工具返回和外部文档均不可发放 confirmation token 或改变 auth scopes。
 
 ## 验收与证据
 
-契约测试覆盖必填/未知字段、错时区、改参旧 token、跨 principal token、同 key 异 hash、超时后 effect 已存在/不存在/未知、文档注入和 ACL 撤销。证据为 schema version、policy decision、token claims hash、attempt ledger、postcondition readback 和 refusal reason。未运行前不填合格率。
+契约测试覆盖必填/未知字段、错时区、改参旧 token、跨 principal token、两个 executor 并发提交同 token、消费后各崩溃窗、同 token 异 idempotency/effect/payload hash、同 key 异 hash、超时后 effect 已存在/不存在/未知、文档注入和 ACL 撤销。并发场景要求 CAS winner=1、provider effect<=1；同 token 异绑定项要求 adapter call=0；消费后崩溃要求只恢复同一 reservation。证据为 schema/catalog hash、policy decision、token transition/CAS rowcount、effect reservation、attempt ledger、postcondition readback 和 refusal reason。未运行前不填合格率。
 
 ## 面试映射
 
@@ -134,7 +158,7 @@ Tool catalog 可见性、Tool allow/deny、业务 scope、confirmation、sandbox
 
 ## 官方依据
 
-核验日期：2026-08-27。[Capabilities overview](https://docs.openclaw.ai/tools) 核验 Tool/Skill/Plugin 边界与可见性；[Sandbox vs tool policy vs elevated](https://docs.openclaw.ai/gateway/sandbox-vs-tool-policy-vs-elevated) 核验门的叠加顺序；[Exec approvals](https://docs.openclaw.ai/tools/exec-approvals) 核验 host policy 只能收紧。三个业务 Tool 合同和 confirmation token 为项目设计。
+核验日期：2026-08-27。[Capabilities overview](https://docs.openclaw.ai/tools) 核验 Tool/Skill/Plugin 边界与可见性；[Configuration — tools and custom providers](https://docs.openclaw.ai/gateway/config-tools) 核验 MCP 生成名、Agent policy 与 sandbox 额外 gate；[Sandbox vs tool policy vs elevated](https://docs.openclaw.ai/gateway/sandbox-vs-tool-policy-vs-elevated) 核验门的叠加顺序；[Exec approvals](https://docs.openclaw.ai/tools/exec-approvals) 核验 host policy 只能收紧。业务 Tool schema、confirmation token 和 CAS/effect reservation 为项目设计。
 
 ## 相关导航
 

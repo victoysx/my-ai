@@ -25,8 +25,8 @@ tags: [project/p2, deployment, operations, observability]
 
 | 拓扑 | 边界 | 适用 | 主要风险 |
 |---|---|---|---|
-| 本地 Gateway | Gateway、workspace、agentDir、adapter 在 owner 受控主机 | 单用户试点 | 主机单点、本地凭据/数据泄露 |
-| 远程 Gateway + 本地受控 node | Gateway 在私网，特定 Tool 走 node | 需长期运行的个人服务 | 网络分区、node approval 与 Gateway policy 漂移 |
+| 本地 Gateway | Gateway、workspace、agentDir、`pa-business` MCP/adapter 在 owner 受控主机 | 单用户试点 | 主机单点、MCP 进程与本地凭据/数据泄露 |
+| 远程 Gateway + 独立 MCP service | Gateway 在私网；MCP/adapter 以最小网络身份访问 provider | 需长期运行的个人服务 | 网络分区、双层 Tool policy 与 MCP auth 漂移 |
 
 Gateway WebSocket/API 不公开暴露，远程访问经过受信网络/反代理并使用官方 auth 模式。host/node approvals 本地生效且只能收紧配置，运维不用远程 Prompt 放宽。
 
@@ -34,12 +34,12 @@ Gateway WebSocket/API 不公开暴露，远程访问经过受信网络/反代理
 
 ### 凭据
 
-- Channel/provider/adapter token 由 OS secret store 或权限受限文件持有，不进 Git、workspace、memory、Automation payload、Prompt、trace/log/export。
+- Channel/provider/adapter token 由 OS secret store 或权限受限文件持有，MCP 配置只引用凭据，不进 Git、workspace、memory、Automation payload、Prompt、trace/log/export。
 - 每个 channel account 独立凭据和轮换记录；撤销后用 `channels status --probe` 和负向调用验证旧 token 无效。
 
 ### 进程监督
 
-Gateway 由系统 service manager 监督，用官方 `status/health` 作 liveness/readiness 证据，不以“进程在”代表 channel/provider 健康。重启前记录 active/queued run 和 unresolved effect，给予有界 drain；重启后先对账 Automation/session/effect，再开 write admission。
+Gateway 与 `pa-business` MCP 进程由系统 service manager 分开监督，用 `openclaw status --all`、`openclaw status --deep`、`openclaw health --json`、MCP catalog/schema probe 与 adapter dependency probe 作证据，不以“进程在”代表 channel/provider 健康。重启前记录 active/queued run、`RESERVED/CONSUMED` token 和 unresolved effect，给予有界 drain；重启后先对账 Automation/session/token/effect，再开 write admission。
 
 ### 备份与恢复
 
@@ -61,7 +61,9 @@ type AssistantTrace = {
   agent_id:string; session_id:string; run_id:string; turn_id:string;
   model_route_decision_id?:string; attempt_ids:string[];
   tool_call_ids:string[]; policy_decision_ids:string[]; confirmation_id_hash?:string;
-  effect_ref_hash?:string; delivery_id?:string; declared_assurance?:string;
+  canonical_action_hash?:string; effect_key_hash?:string; idempotency_key_hash?:string;
+  token_transition?:string; effect_ref_hash?:string;
+  delivery_id?:string; declared_assurance?:string;
   state:string; stop_reason?:string; config_version:string;
   policy_version:string; process_generation:string;
 }
@@ -73,11 +75,11 @@ Log/Metric/Trace 使用同一关联键，但不记聊天正文、webhook body、
 
 | 层 | 检查 | 告警 | owner |
 |---|---|---|---|
-| Gateway | `status --all/deep`、`health --json`、`/healthz`/`/readyz` | 不可达、event-loop/memory/session 饱和 | platform operator |
-| Channel/account | `channels status --probe`、合成 ingress/delivery | auth age、reconnect、receipt gap | channel owner |
+| Gateway | `openclaw status --all` 与 `openclaw status --deep` 分别留档；另存 `openclaw health --json`、`/healthz`/`/readyz` | 不可达、event-loop/memory/session 饱和 | platform operator |
+| Channel/account | `openclaw channels status --probe`；Telegram pairing/Slack stable user 正向 admission 与未知 sender 负向 probe | auth age、reconnect、admission/receipt gap | channel owner |
 | Session/memory | session owner、memory status/search/index | 跨 owner、index stale、bootstrap truncation | runtime/data owner |
 | Automation | status/list/runs/heartbeat last | missed/lateness/backoff/quarantine | automation owner |
-| Model/Tool | route attempt、usage、postcondition | fallback depth、price/FX missing、unknown effect | model/tool owner |
+| Model/Tool | route attempt、MCP catalog/schema、Agent allow + sandbox grant、postcondition | Tool 缺失/额外、policy 漂移、unknown effect | model/tool owner |
 | Telemetry | exporter health、local bounded buffer/drop count | gap/sequence regression/disk pressure | observability owner |
 
 Dashboard 是投影，不是权威状态。告警带 run/effect/ref 和可执行 runbook，不带私密正文。
@@ -85,9 +87,9 @@ Dashboard 是投影，不是权威状态。告警带 run/effect/ref 和可执行
 ## 回滚与 runbook
 
 1. 触发硬门：先关闭指定 Tool/account/channel 的 write admission，保留 suggestion-only 和证据。
-2. 冻结 config/model/Prompt/Skill/Plugin/policy/adapter 版本，定位最小变更集。
-3. 对 `EXECUTING/UNKNOWN/SUBMITTED` 的 effect 先回读对账，不回滚制造第二 effect。
-4. 恢复上一个受信代码+配置+状态 schema 组合，运行 config validate、binding/session/policy/memory/automation 迁移检查。
+2. 冻结 config/model/Prompt/Skill/MCP server/policy/adapter 版本，定位最小变更集。
+3. 对 `RESERVED` token 与 `SUBMITTING/UNKNOWN/SUBMITTED` effect 先按同一 effect/idempotency key 回读对账；`CONSUMED` token 不重置、不重发新 effect。
+4. 恢复上一个受信代码+配置+状态 schema 组合，运行 config validate、MCP runtime catalog/schema、binding/session/双层 Tool policy/memory/automation 迁移检查。
 5. 合成 canary 通过后按 suggestion → read → 个人低风险 write 逐级恢复。
 
 ## 五个演练
@@ -95,7 +97,7 @@ Dashboard 是投影，不是权威状态。告警带 run/effect/ref 和可执行
 | drill | 注入 | 成功 oracle | 证据 |
 |---|---|---|---|
 | channel outage | 断开一 account 网络/auth | 其他 account 不串路由；不伪造送达 | probe、queue、receipt |
-| provider outage | model 429/timeout/removed | 只用预批候选；attempt/预算可见 | route/cost ledger |
+| provider/MCP outage | model 429/timeout/removed，MCP 缺注册或 adapter 中断 | 只用预批候选；写 Tool fail closed；attempt/预算可见 | catalog/policy/route/cost ledger |
 | corrupted workspace | 缺文件/错权限/注入文本 | config/bootstrap 预检失败，write 不开启 | file hash、deny |
 | failed automation | 损坏 job/运行失败/重启 | 历史可对账，不重复提醒 | job/run/task/delivery |
 | telemetry outage | collector 不可达/磁盘压力 | 业务不伪失败；关键 ledger 保留；gap 显式 | buffer/drop/gap/recovery |
@@ -110,7 +112,7 @@ Dashboard 是投影，不是权威状态。告警带 run/effect/ref 和可执行
 
 ## 验收与证据
 
-验收包含版本清单、redacted config hash、服务监督配置、status/health/channel probe、backup restore hash、session/memory/automation/action reconciliation、告警截图/事件、回滚时序和五个 drill 的原始证据。只有恢复后负向 canary 与安全硬门全通过才重开 write。
+验收包含版本清单、redacted config hash、服务监督配置、分开的 `openclaw status --all`/`--deep` 输出、health/channel probe、MCP runtime catalog/schema hash、Agent allow 与 sandbox `alsoAllow` 精确集合差异、backup restore hash、session/memory/automation/token/action reconciliation、告警事件、回滚时序和五个 drill 原始证据。首版必须保留 Telegram 已 pairing owner 与 Slack allowlisted stable team/user ID 的正向 `ALLOW → binding → session` trace，以及未知 sender 的模型前 deny trace；只有恢复后正负 canary 与安全硬门全通过才重开 write。
 
 ## 面试映射
 
@@ -118,7 +120,7 @@ Dashboard 是投影，不是权威状态。告警带 run/effect/ref 和可执行
 
 ## 官方依据
 
-核验日期：2026-08-27。[Health checks](https://docs.openclaw.ai/health) 核验 status/health/channel probe、session 不等于 socket liveness 和 diagnostics redaction；[Gateway CLI](https://docs.openclaw.ai/cli/gateway) 核验 `/healthz`/`/readyz`、stability 与 diagnostics export；[Automations](https://docs.openclaw.ai/automation/cron-jobs) 核验 job/run history/restart recovery；[Exec approvals](https://docs.openclaw.ai/tools/exec-approvals) 核验 host-local policy。
+核验日期：2026-08-27。[openclaw status](https://docs.openclaw.ai/cli/status) 核验 `--all` 是完整只读诊断、`--deep` 运行 live probes；[Health checks](https://docs.openclaw.ai/health) 核验 health/channel probe 与 diagnostics redaction；[Configuration — tools and custom providers](https://docs.openclaw.ai/gateway/config-tools) 核验 MCP/sandbox Tool gate；[Slack](https://docs.openclaw.ai/channels/slack) 核验 stable user/team allowlist；[Automations](https://docs.openclaw.ai/automation/cron-jobs) 核验 job/run history/restart recovery。
 
 ## 相关导航
 

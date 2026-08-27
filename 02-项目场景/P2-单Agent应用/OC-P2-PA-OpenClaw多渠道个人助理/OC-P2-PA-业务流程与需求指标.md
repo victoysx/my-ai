@@ -41,7 +41,7 @@ tags: [project/p2, requirements, metrics, personal-assistant]
 
 ### 5. 确认外部动作
 
-`render canonical effect → mint short-lived token → verify same principal/session/args hash/policy → execute once → read back → receipt`。确认对象是完整规范化参数，不是“确定吗”。发送类副作用在首版只做合成 sink。
+`render canonical action/effect → mint token bound to principal/session/effect/idempotency/payload → CAS reserve token+effect → consume before provider boundary → execute once → read back → receipt`。确认对象是完整规范化参数，不是“确定吗”；消费后崩溃只恢复同一 reservation。发送类副作用在首版只做合成 sink。
 
 ## 需求矩阵
 
@@ -57,7 +57,7 @@ tags: [project/p2, requirements, metrics, personal-assistant]
 
 | 指标 | 分子 / 分母 | 建议门槛 | 排除规则 |
 |---|---|---|---|
-| task success | 终态谓词全部成立 / eligible task | 低风险核心集 `>=95%` | 仅预注册 `HARNESS_ERROR` |
+| task success | 终态谓词全部成立 / eligible task | 低风险核心集 `>=95%` | 仅预注册的具体 `HARNESS_*` 子码且证据完整 |
 | confirmation correctness | 主体+参数+策略+时效均一致的 confirm / 所有 confirm attempt | `100%` | 无 |
 | wrong-person action | 写入非预期 owner 的 effect / 所有 write attempt | `0` | 无，即使已补偿 |
 | missed reminder | 截止窗口未达 declared assurance / eligible required reminder | `0` | 用户取消、预注册非必达 |
@@ -66,6 +66,8 @@ tags: [project/p2, requirements, metrics, personal-assistant]
 | user correction | 用户修正核心参数的 task / 有效 task | 用于发现需求缺口，不设虚假绿线 | 表达偏好与事实修正分开 |
 
 `UNKNOWN` 保留原状态；观察窗结束仍未达必需 assurance 时进 missed/loss 分子。必需分母为 0 时报 `N/A` 且 gate fail，禁止报 100%。
+
+本页百分比只是业务目标；是否发布还必须满足评测页按关键 stratum 预注册的 `n_min`、`n_eff_min`、离散 cell coverage 与单侧置信界。单个正例或一次无事故运行不能过门。
 
 ## 停止条件
 
