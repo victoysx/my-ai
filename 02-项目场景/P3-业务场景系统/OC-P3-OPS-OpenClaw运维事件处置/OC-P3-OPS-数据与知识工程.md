@@ -20,21 +20,23 @@ updated: 2026-08-27
 
 ## 权威源与最小 Schema
 
-| 对象 | 关键字段 | 权威源 | Agent 保存 |
-|---|---|---|---|
-| Alert | `source_event_id, service_ref, env_hint, fired_at, severity, fingerprint` | 告警平台 | 不可变原始定位与规范化快照 |
-| Service/Topology | `service_ref, owner, dependencies, tenant, effective_at, version` | 服务目录/CMDB | 查询版本与边列表 |
-| Deployment | `deployment_id, artifact_digest, environment, targets, started_at, status` | 发布平台 | 只读快照 |
-| Runbook | `runbook_id, version, owner, applies_to, risk, pre/postcondition, rollback, expires_at` | 经发布的 Runbook 仓 | 精确版本与哈希 |
-| Change | `change_id, target, environment, payload_hash, approval_ref, idempotency_key, state` | 变更平台 | 回执与回读引用 |
-| Evidence | `evidence_id, kind, locator, observed_at, source_version, subject, redaction, integrity_hash, quality` | 原系统/证据库 | 可验证副本或定位 |
-| Incident | `incident_id, state_version, severity, commander, owners, hypothesis_set, action_refs, closed_at` | IMS | 投影版本 |
+| 对象 | 关键字段 | 权威源 | 版本/新鲜度 | Agent 保存 |
+|---|---|---|---|---|
+| Alert | `source_event_id, alert_id, service_ref, env_hint, fired_at, severity, fingerprint` | 告警平台；IMS 只登记映射 | 保留 source event 原始版本；`alert_id` 是规范化后稳定 ID，接入即冻结 | 原始 locator、来源 ID 与规范化快照 |
+| Service | `service_ref, tenant, owner, criticality, environments, policy_ref, service_version` | 服务目录 | 每次 action proposal 和 executor preflight 回源；版本变化使旧授权失效 | 查询版本、Owner 和策略引用 |
+| Topology | `topology_id, nodes, edges, dependency_type, effective_from, observed_at, topology_version` | CMDB/拓扑平台 | 证据窗口开始时冻结；动作前检查当前版本，超过场景 freshness TTL 或边集变化则重算影响面 | 冻结节点/边快照与当前版本引用 |
+| Deployment | `deployment_id, artifact_digest, environment, targets, started_at, status` | 发布平台 | 以 event time + ingestion time 排序；每次诊断读取当前发布版本 | 只读快照 |
+| Runbook | `runbook_id, version, owner, applies_to, risk, pre/postcondition, rollback, expires_at` | 经发布的 Runbook 仓 | 执行时绑定精确版本/哈希并检查 expiry/revocation | 精确版本与哈希 |
+| Change | `change_id, target, environment, payload_hash, approval_ref, idempotency_key, state, execution_receipt_id` | 变更平台 | state/version 每次 reconcile 回源；unknown 不被覆盖为失败 | receipt 与回读引用 |
+| Evidence | `evidence_id, kind, locator, observed_at, source_version, subject, redaction, integrity_hash, quality` | 原系统/证据库 | 按 evidence kind 的 TTL；过期、冲突、缺失分别编码 | 可验证副本或定位 |
+| Incident | `incident_id, state_version, severity, commander, owners, hypothesis_set, action_refs, closed_at` | IMS | 所有更新 CAS；每次 Agent turn 读取最新 state_version | 非权威投影版本 |
+| Audit | `audit_event_id, audit_record_id, incident_id, state_version, actor_ref, action_ref, receipt_ref, occurred_at, policy_version, integrity_prev_hash` | 不可变审计库 | event id 在产生点生成，record id 在持久化确认后返回；export checkpoint 可对账 | 两类 ID 与不可变 locator，不保存 secret/正文 |
 
-Evidence 内容还必须标注 `supports[]`、`contradicts[]`、查询时间窗、采集主体和保留策略。模型摘要没有独立事实等级；只有能回到 locator 的句子才可进入诊断证据。
+Evidence 内容还必须标注 `supports[]`、`contradicts[]`、查询时间窗、采集主体和保留策略。每条 tool/executor receipt 关联 `source_event_id, alert_id, incident_id, tool_call_id/change_id, audit_event_id, audit_record_id`；其中 `audit_record_id` 只有不可变库持久化确认后才存在，不能提前伪造。模型摘要没有独立事实等级；只有能回到 locator 的句子才可进入诊断证据。
 
 ## 新鲜度、冲突与敏感性
 
-拓扑和 Owner 在每次动作前回源；部署/变更以事件时间和 ingestion time 双时间排序；指标、日志与 Trace 使用同一冻结时区和窗口。冲突时并列保存来源、版本、时间与置信理由，不静默覆盖。CMDB 与发布平台环境不一致、Runbook 超期、遥测时钟漂移超过冻结阈值时禁止写动作。
+Service Owner/策略在每次动作前从服务目录回源；Topology 在证据窗口冻结并在动作前比较当前 `topology_version`，两者采用不同 freshness 合同，不能用“CMDB 最近同步”同时证明 Owner 与依赖边都有效。部署/变更以事件时间和 ingestion time 双时间排序；指标、日志与 Trace 使用同一冻结时区和窗口。冲突时并列保存来源、版本、时间与置信理由，不静默覆盖。CMDB 与发布平台环境不一致、Runbook 超期、遥测时钟漂移超过冻结阈值时禁止写动作。
 
 日志在采集端做凭据、Token、Cookie、个人数据和客户负载去敏，模型只看最小必要窗口。原始敏感日志留在原系统；证据库保存 locator、内容哈希、去敏摘要和访问决策。事故关闭后按数据等级执行保留和删除，评测集只使用批准的脱敏快照。
 
@@ -73,5 +75,9 @@ OpenClaw Workspace 或 memory 可保存工作方法和短期投影，但不能�
 - [Secrets management](https://docs.openclaw.ai/gateway/secrets)：敏感引用应通过受控 secret 机制解析，而非写入 Workspace/Prompt。
 
 ## 相关导航
+
+OpenClaw 上游组件：[[OC-P1-02-项目总览|Runtime 会话、上下文与记忆]] · [[OC-P1-03-项目总览|能力与数据访问安全]] · [[OC-P1-05-项目总览|诊断观测证据]]。
+
+通用 P2 合同：[[P2-项目地图]] · [[P2-KA-安全权限与合规#授权状态与关键数据|主体、租户与授权状态]] · [[P2-KA-Prompt规划与工具#受限规划、状态与工具契约|证据工具幂等合同]] · [[P2-KA-架构状态与控制流#故障、恢复与建议目标|权威源恢复合同]]。
 
 [[OC-P3-OPS-项目总览]] · [[P3-项目地图]] · [[OC-00-OpenClaw项目族总览]] · [[K06-领域地图]] · [[K08-领域地图]] · [[K14-领域地图]] · [[K15-领域地图]] · [[QB-K08-记忆与状态#Q-K08-001：怎样区分上下文、长期记忆、RAG 与权威状态？|权威状态题]]

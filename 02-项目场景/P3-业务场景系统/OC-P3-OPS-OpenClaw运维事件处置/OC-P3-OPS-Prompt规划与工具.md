@@ -40,6 +40,9 @@ Sandbox 内工具仍要经过 Tool policy；Elevated 只影响 `exec` 是否离�
 
 ```json
 {
+  "source_event_id": "alert-manager-a/event-884",
+  "alert_id": "alert-42",
+  "incident_id": "incident-42",
   "action_type": "restart_canary",
   "target": {"service_ref":"svc-api","resource_ref":"pod-17"},
   "environment": "prod-cn-1",
@@ -54,7 +57,7 @@ Sandbox 内工具仍要经过 Tool policy；Elevated 只影响 `exec` 是否离�
 }
 ```
 
-Executor 重新解析 target/environment，不信任自然语言；核对 payload hash、审批人、有效期和未使用状态；先 dry-run/预检，再原子声明 idempotency identity。工具返回 `accepted/completed/unknown/rejected` 与 `change_id`，Controller 只有在权威回读后才能更新 `VERIFIED`。
+Executor 重新解析 target/environment，不信任自然语言；核对 payload hash、审批人、有效期和未使用状态；先 dry-run/预检，再原子声明 idempotency identity。工具返回 `accepted/completed/unknown/rejected` 与 `change_id`；receipt 贯穿 `source_event_id, alert_id, incident_id, tool_call_id/change_id, audit_event_id`，不可变审计库确认后补 `audit_record_id`。Controller 只有在权威回读且 receipt/审计关联可对账后才能更新 `VERIFIED`。
 
 ## 失败与恢复
 
@@ -85,5 +88,9 @@ Prompt 只表达任务方法，不能授予权限。外部内容被包进 `<untr
 - [Exec tool](https://docs.openclaw.ai/tools/exec)：exec 的 host/mode/timeout 与异步批准状态需按当前配置解析。
 
 ## 相关导航
+
+OpenClaw 上游组件：[[OC-P1-03-项目总览|工具策略、Sandbox 与执行安全]] · [[OC-P1-04-项目总览|审批等待与后台任务]] · [[OC-P1-05-项目总览|证据诊断与受限故障转移]]。
+
+通用 P2 合同：[[P2-项目地图]] · [[P2-KA-安全权限与合规#授权状态与关键数据|工具调用主体身份]] · [[P2-KA-Prompt规划与工具#受限规划、状态与工具契约|规划、工具与幂等合同]] · [[P2-KA-架构状态与控制流#故障、恢复与建议目标|未知结果恢复合同]]。
 
 [[OC-P3-OPS-项目总览]] · [[P3-项目地图]] · [[OC-00-OpenClaw项目族总览]] · [[K02-领域地图]] · [[K07-领域地图]] · [[K14-领域地图]] · [[K15-领域地图]] · [[QB-K07-工具调用与协议#Q-K07-003：结构合法的参数为什么仍不能直接执行？|工具语义校验题]]

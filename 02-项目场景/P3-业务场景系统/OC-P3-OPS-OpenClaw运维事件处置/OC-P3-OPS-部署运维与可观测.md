@@ -27,12 +27,13 @@ Secret 由外部 secret manager/SecretRef 注入，Channel token、模型密钥�
 ## Trace 与日志合同
 
 ```text
-incident_id -> incident_version -> run_id -> attempt_id
+source_event_id -> alert_id -> incident_id -> incident_version -> run_id -> attempt_id
   -> task_id/session_key -> specialist_id -> model_call_id/tool_call_id
   -> approval_id -> change_id -> verification_id -> delivery_id
+  -> audit_event_id -> audit_record_id
 ```
 
-Trace 记录 stage、duration、status、retry、policy_version、model/provider、prompt hash、tool schema/version、target alias、environment、approval decision、change state 和证据 locator；不记录 Prompt 正文、日志正文、secret、原始 token 或未脱敏用户数据。日志使用原因码和哈希，审计链使用不可变存储与 exporter checkpoint。Prometheus/OTel 只说明 OpenClaw 运行面，服务恢复仍以 IMS/目标系统后置条件为准。
+Trace 记录 stage、duration、status、retry、policy_version、model/provider、prompt hash、tool schema/version、target alias、environment、approval decision、change state 和证据 locator；每个状态/工具事件先分配 `audit_event_id`，不可变库持久化后返回 `audit_record_id`，异步 exporter 必须保留二者映射。Execution receipt 关联 `source_event_id/alert_id/incident_id/tool_call_id/change_id/audit_event_id/audit_record_id`，未知结果也必须产生可对账 receipt。日志不记录 Prompt 正文、日志正文、secret、原始 token 或未脱敏用户数据。Prometheus/OTel 只说明 OpenClaw 运行面，服务恢复仍以 IMS/目标系统后置条件为准。
 
 ## 关键 SLI 与告警
 
@@ -86,5 +87,9 @@ Trace 记录 stage、duration、status、retry、policy_version、model/provider
 - [Secrets management](https://docs.openclaw.ai/gateway/secrets)：secret runtime snapshot、引用解析和轮换不应退化为 Workspace 明文。
 
 ## 相关导航
+
+OpenClaw 上游组件：[[OC-P1-01-项目总览|Gateway 与消息交付运维]] · [[OC-P1-02-项目总览|Session/状态备份]] · [[OC-P1-03-项目总览|Sandbox 与执行主机]] · [[OC-P1-04-项目总览|Task/Automation 恢复]] · [[OC-P1-05-项目总览|诊断观测与故障转移]]。
+
+通用 P2 合同：[[P2-项目地图]] · [[P2-KA-安全权限与合规#授权状态与关键数据|运行时身份与凭据]] · [[P2-KA-Prompt规划与工具#受限规划、状态与工具契约|工具幂等对账]] · [[P2-KA-部署运维与可观测#故障恢复与建议目标|部署恢复与观测合同]]。
 
 [[OC-P3-OPS-项目总览]] · [[P3-项目地图]] · [[OC-00-OpenClaw项目族总览]] · [[K04-领域地图]] · [[K14-领域地图]] · [[K15-领域地图]] · [[K18-领域地图]] · [[QB-K15-工程化与生产运维#Q-K15-011：如何设计高可用、容灾与供应商故障降级？|容灾降级题]]

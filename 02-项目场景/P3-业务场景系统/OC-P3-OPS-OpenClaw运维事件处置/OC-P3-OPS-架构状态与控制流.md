@@ -46,7 +46,16 @@ EVIDENCE_READY/DIAGNOSED -> NEEDS_HUMAN
 EXECUTED -> ROLLBACK_PROPOSED -> ROLLED_BACK -> VERIFIED | NEEDS_HUMAN
 ```
 
-`EXECUTED` 只表示执行器收到确定回执，不等于服务恢复；`VERIFIED` 需要权威回读和稳定窗口；`CLOSED` 仅 Incident Commander 可提交。每个状态转移携带 `incident_id, incident_version, run_id, attempt_id, task_id?, specialist_id?, tool_call_id, approval_id?, change_id?, evidence_refs[]`。陈旧 `incident_version` 一律拒绝，重试生成新 attempt 但复用业务 idempotency identity。
+`EXECUTED` 只表示执行器收到确定回执，不等于服务恢复；`VERIFIED` 需要权威回读和稳定窗口；`CLOSED` 仅 Incident Commander 可提交。全链标识为：
+
+```text
+source_event_id -> alert_id -> incident_id/state_version
+  -> run_id -> attempt_id -> task_id? -> specialist_id? -> tool_call_id
+  -> approval_id? -> change_id? -> verification_id? -> delivery_id?
+  -> audit_event_id -> audit_record_id
+```
+
+`source_event_id` 由来源系统给出，`alert_id` 是 admission 规范化后的稳定告警标识；`audit_event_id` 在状态/工具事件产生点生成，`audit_record_id` 只有不可变审计库确认持久化后返回。每个状态转移和 `EvidenceEnvelope/ReviewEnvelope/ExecutionReceipt` 至少携带可用的上述前缀与当前 `incident_id/state_version`，receipt 还必须携带 `tool_call_id/change_id/idempotency_key/status/audit_event_id/audit_record_id?`。陈旧 `state_version` 一律拒绝，重试生成新 attempt 但复用业务 idempotency identity。
 
 ## 多 Agent 并行合同
 
@@ -56,7 +65,7 @@ Controller 是唯一计划、预算、合并和取消 Owner。日志、指标、
 
 ## 恢复顺序
 
-Gateway/Controller 重启后先读取 IMS 当前版本，再列出仍在运行的 Task/child，按 `run_id` 对账并取消孤儿；然后查询变更平台确认未知副作用，最后才恢复证据采集。恢复流程不得从上一条聊天消息推断“是否已执行”。
+Gateway/Controller 重启后先按 `source_event_id/alert_id/incident_id` 读取 IMS 当前版本，再列出仍在运行的 Task/child，按 `run_id` 对账并取消孤儿；然后查询变更平台确认未知副作用，并按 `audit_event_id/audit_record_id` 核对审计落盘，最后才恢复证据采集。恢复流程不得从上一条聊天消息推断“是否已执行”。
 
 ## 失败与恢复
 
@@ -87,5 +96,9 @@ OpenClaw Agent/Workspace/Session 隔离不替代业务租户与事故隔离。Sp
 - [Background tasks](https://docs.openclaw.ai/automation/tasks)：任务执行状态和结果交付状态分离，适合恢复对账。
 
 ## 相关导航
+
+OpenClaw 上游组件：[[OC-P1-01-项目总览|Gateway 与消息交付]] · [[OC-P1-02-项目总览|Runtime 状态]] · [[OC-P1-03-项目总览|执行安全]] · [[OC-P1-04-项目总览|Task 与自动化]] · [[OC-P1-05-项目总览|诊断与故障转移]]。
+
+通用 P2 合同：[[P2-项目地图]] · [[P2-KA-安全权限与合规#授权状态与关键数据|身份贯穿]] · [[P2-KA-Prompt规划与工具#受限规划、状态与工具契约|工具幂等与状态合同]] · [[P2-KA-架构状态与控制流#故障、恢复与建议目标|状态恢复和人工接管]]。
 
 [[OC-P3-OPS-项目总览]] · [[P3-项目地图]] · [[OC-00-OpenClaw项目族总览]] · [[K04-领域地图]] · [[K08-领域地图]] · [[K11-领域地图]] · [[K15-领域地图]] · [[QB-K04-Agent系统架构#Q-K04-003：有循环和并行分支的状态机如何定义语义？|并行状态机题]]

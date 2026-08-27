@@ -22,7 +22,7 @@ updated: 2026-08-27
 > [!note] 教学配置边界
 > 下面是脱敏结构示意，字段应按目标 OpenClaw release 的官方配置 schema 复核；它不是可直接粘贴的生产配置，也不证明本地已启用 Channel、Webhook、Sandbox 或工具。
 
-## OpenClaw 组合示意
+## OpenClaw 官方对象配置示意
 
 ```json5
 {
@@ -46,14 +46,40 @@ updated: 2026-08-27
 }
 ```
 
-生产动作不放进 Controller 的通用工具集；`action_propose` 只写提案。独立 executor 服务以 IMS 审批事件为入口，校验业务身份/目标/环境/窗口并调用受控 API。官方说明 Workspace 是默认 cwd 而非安全边界，故仍需 session sandbox、只读 workspace、工具 deny 与网络出口策略。
+此代码块只示意官方文档当前描述的 `agents/bindings/sandbox/tools/subagents` 对象；具体 key 和 Channel match 字段必须由目标 release 的配置 schema/`openclaw doctor` 复核。`incident_read/evidence_query/action_propose` 是本项目自建 Plugin/MCP tools 名，不是 OpenClaw 内置工具。生产动作不放进 Controller 的通用工具集；`action_propose` 只写提案。独立 executor 服务以 IMS 审批事件为入口，校验业务身份/目标/环境/窗口并调用受控 API。官方说明 Workspace 是默认 cwd 而非安全边界，故仍需 session sandbox、只读 workspace、工具 deny 与网络出口策略。
+
+## 项目自定义 IngressTarget 合同
+
+Webhook/Automation 入口由企业告警适配器拥有，下列结构存放在项目配置库，不是 `openclaw.json` 官方字段，也不应被塞进 `bindings` 冒充产品配置：
+
+```json
+{
+  "contract_version": "ops-ingress/v1",
+  "ingress_target_id": "ops-alerts-prod",
+  "source": "alert-manager-a",
+  "auth_profile_ref": "secretref://ops/webhook-verify",
+  "delivery_surface": "gateway-channel",
+  "channel": "ops",
+  "account_id": "ops-prod",
+  "expected_agent_id": "incident-controller",
+  "allowed_tenants": ["tenant-a"],
+  "required_fields": ["source_event_id", "fired_at", "service_ref", "env_hint"],
+  "produced_fields": ["alert_id"],
+  "dedupe_contract": "source + source_event_id",
+  "failure_sink": "ims://ingress-quarantine",
+  "audit_policy_ref": "ops-audit/v3"
+}
+```
+
+适配器先验证签名/重放窗与 Schema，生成规范化 `alert_id`，再投递到已配置的 Channel/Account；Gateway 根据真实 Binding 选择 `incident-controller`。若目标 release 提供直接 webhook/automation agent target，则在版本化部署清单中保存实际 target schema 和解析结果，但仍要求同一项目合同做来源认证、去重、tenant 与失败隔离。Automation 只负责触发/投递，不拥有 incident 业务终态。
 
 ## 关键伪代码
 
 ```python
 def handle_alert(envelope):
     assert verify_source(envelope.auth)
-    incident = ims.upsert_by_source_event(envelope.source, envelope.source_event_id)
+    alert = alerts.normalize(envelope.source_event_id)
+    incident = ims.upsert_by_source_event(envelope.source, alert.source_event_id, alert.alert_id)
     if incident.duplicate:
         return incident.current_projection
 
@@ -76,8 +102,12 @@ def execute_approved(proposal, callback):
     if receipt.state == "unknown":
         receipt = executor.reconcile(proposal.idempotency_key)
     verification = target.read_postconditions(proposal.target)
-    return ims.record_change(receipt, verification)
+    audit_record = audit.persist(receipt.audit_event_id, receipt)
+    assert audit_record.audit_record_id
+    return ims.record_change(receipt.with_audit_record(audit_record.audit_record_id), verification)
 ```
+
+所有 `EvidenceEnvelope/ExecutionReceipt` 贯穿 `source_event_id, alert_id, incident_id, state_version, run_id, tool_call_id/change_id, audit_event_id`，审计落盘后补 `audit_record_id`；没有 `audit_record_id` 只能标记“审计待持久化”，不能宣称审计完成。
 
 ## 事故 SoT 与投影
 
@@ -113,5 +143,9 @@ OpenClaw Session 保存交互上下文，Task 记录后台运行，Agent memory 
 - [Background tasks](https://docs.openclaw.ai/automation/tasks)：Task 状态用于后台工作对账，但不能替代 IMS。
 
 ## 相关导航
+
+OpenClaw 上游组件：[[OC-P1-01-项目总览|Gateway/Binding 入口]] · [[OC-P1-02-项目总览|Session 与状态]] · [[OC-P1-03-项目总览|Plugin、Tool 与执行安全]] · [[OC-P1-04-项目总览|Automation/Task]] · [[OC-P1-05-项目总览|诊断观测与恢复]]。
+
+通用 P2 合同：[[P2-项目地图]] · [[P2-KA-安全权限与合规#授权状态与关键数据|身份和授权数据]] · [[P2-KA-Prompt规划与工具#受限规划、状态与工具契约|受限工具与幂等]] · [[P2-KA-架构状态与控制流#故障、恢复与建议目标|外部 SoT 恢复]]。
 
 [[OC-P3-OPS-项目总览]] · [[P3-项目地图]] · [[OC-00-OpenClaw项目族总览]] · [[K04-领域地图]] · [[K07-领域地图]] · [[K11-领域地图]] · [[K15-领域地图]] · [[QB-K04-Agent系统架构#Q-K04-005：session、task、run、attempt 与 tool call ID 各解决什么问题？|运行标识题]]
