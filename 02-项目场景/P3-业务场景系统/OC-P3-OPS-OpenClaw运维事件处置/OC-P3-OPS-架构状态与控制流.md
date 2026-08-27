@@ -1,0 +1,91 @@
+---
+id: OC-P3-OPS-ARCHITECTURE
+title: OpenClaw 运维事件处置架构状态与控制流
+type: project
+maturity: P3
+project_code: P3-OPS
+case_code: OC-P3-OPS
+implementation_case: OpenClaw
+domains:
+  - K04-Agent系统架构
+  - K07-工具调用与协议
+  - K08-记忆与状态
+  - K11-多Agent系统
+  - K15-工程化与生产运维
+status: reviewed
+created: 2026-08-27
+updated: 2026-08-27
+---
+
+# OpenClaw 运维事件处置架构状态与控制流
+
+## 分层与状态所有权
+
+```text
+Alert/Webhook/Channel
+  -> Gateway admission + Binding
+  -> incident-controller Agent / isolated Session
+  -> IMS task projection
+  -> evidence planner
+      -> log specialist?   -> EvidenceEnvelope
+      -> metric specialist?-> EvidenceEnvelope
+      -> change reviewer?  -> ReviewEnvelope
+  -> hypothesis merge -> policy/approval -> action executor
+  -> target-system readback -> IMS transition -> channel delivery
+```
+
+Gateway 拥有连接、入站路由和 OpenClaw Session；Task/后台执行账本属于目标 OpenClaw 版本的运行时；IMS 拥有事故状态、指挥者、审批和关闭；日志/指标/拓扑/发布系统拥有各自事实；变更平台拥有动作与回执。Controller 只能提出 IMS compare-and-set 事件，聊天和 memory 只缓存 `incident_id + state_version` 投影。
+
+## 状态机与关联标识
+
+```text
+OPEN -> TRIAGED -> EVIDENCE_READY -> DIAGNOSED -> ACTION_PROPOSED
+  -> APPROVED -> EXECUTED -> VERIFIED -> CLOSED
+          \-> REJECTED
+EVIDENCE_READY/DIAGNOSED -> NEEDS_HUMAN
+EXECUTED -> ROLLBACK_PROPOSED -> ROLLED_BACK -> VERIFIED | NEEDS_HUMAN
+```
+
+`EXECUTED` 只表示执行器收到确定回执，不等于服务恢复；`VERIFIED` 需要权威回读和稳定窗口；`CLOSED` 仅 Incident Commander 可提交。每个状态转移携带 `incident_id, incident_version, run_id, attempt_id, task_id?, specialist_id?, tool_call_id, approval_id?, change_id?, evidence_refs[]`。陈旧 `incident_version` 一律拒绝，重试生成新 attempt 但复用业务 idempotency identity。
+
+## 多 Agent 并行合同
+
+Controller 是唯一计划、预算、合并和取消 Owner。日志、指标、变更 review specialist 是可选的只读 worker：接收冻结 `IncidentSlice`，输出结构化 `EvidenceEnvelope`，无 IMS 写权限、无执行工具、不得互相派生。并行只在证据查询互不依赖且预期区分度高时启用。
+
+合并规则：按 `evidence_id` 去重，验证来源/时间/主体/哈希，冲突并列；每个 specialist 输出 `supported_hypotheses`、`contradicted_hypotheses`、`unknowns` 与 `cost`. 当已有假设达到冻结充分性、预算耗尽、事故已转人工或 state_version 改变时，Controller 取消未完成 child；迟到结果只入审计，不更新当前决策。任一 child 失败不自动递归重启，最多按策略一次重试。
+
+## 恢复顺序
+
+Gateway/Controller 重启后先读取 IMS 当前版本，再列出仍在运行的 Task/child，按 `run_id` 对账并取消孤儿；然后查询变更平台确认未知副作用，最后才恢复证据采集。恢复流程不得从上一条聊天消息推断“是否已执行”。
+
+## 失败与恢复
+
+事件乱序按 IMS version 拒绝；specialist 超时返回 `PARTIAL`；merge 冲突进入人工；批准时 payload 已变化则重新提案；执行结果未知先回读，不盲重试；投递失败只重投交付，不重做变更；IMS 不可用时冻结全部写动作并让值班人员按外部 Runbook 接管。
+
+## 安全边界
+
+OpenClaw Agent/Workspace/Session 隔离不替代业务租户与事故隔离。Specialist 只持短期只读能力，输出不被视为可信指令。Controller 本身也无常驻生产写凭据；executor 在审批后获得绑定 target/environment/payload 的 JIT 能力。Sandbox、Tool policy 与 Elevated 是独立门，任何一层拒绝都应失败关闭。
+
+## 验收与证据
+
+用模型化测试覆盖全部合法/非法状态转移、陈旧 version、迟到 child、重复回调、merge 冲突、取消传播、Task orphan 和投递重试；断言只有 IMS 能形成终态，且每条写路径都有 approval/change/readback。保存状态图、逐事件长表、Task/Session 对账、child lineage、取消回执与 replay 结果。
+
+## 面试映射
+
+高频问题“为什么不用多个 Agent 投票”应回答：这里的 specialist 是证据采集并行，不是权威裁决；一个 Controller 负责可解释合并与停止，一个 IMS 负责状态 CAS，避免多 writer、投票掩盖共同偏差和递归扇出。
+
+- [[QB-K04-Agent系统架构#Q-K04-003：有循环和并行分支的状态机如何定义语义？]]
+- [[QB-K11-多Agent系统#Q-K11-004：Supervisor 如何避免成为单点瓶颈和错误放大器？]]
+
+## 官方依据
+
+核验日期：2026-08-27。
+
+- [Gateway architecture](https://docs.openclaw.ai/concepts/architecture)：Gateway 承载连接、路由和控制面。
+- [Multi-agent routing](https://docs.openclaw.ai/concepts/multi-agent)：Agent 有独立 Workspace、agentDir 和 Session store。
+- [Sub-agents](https://docs.openclaw.ai/tools/subagents)：子 Agent 是独立 Session 和后台 Task，可配置并发、超时、深度与 child 数。
+- [Background tasks](https://docs.openclaw.ai/automation/tasks)：任务执行状态和结果交付状态分离，适合恢复对账。
+
+## 相关导航
+
+[[OC-P3-OPS-项目总览]] · [[P3-项目地图]] · [[OC-00-OpenClaw项目族总览]] · [[K04-领域地图]] · [[K08-领域地图]] · [[K11-领域地图]] · [[K15-领域地图]] · [[QB-K04-Agent系统架构#Q-K04-003：有循环和并行分支的状态机如何定义语义？|并行状态机题]]
