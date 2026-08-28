@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-28
 ---
 
 # OpenClaw 多租户平台可观测性与 SLO
@@ -55,18 +55,37 @@ tenant_id → application_id → agent_id → session_id
 
 高基数/敏感 ID 不进入 Metric label；Log/Span/ledger 通过受控字段或 HMAC 关联逐调用事实，Metric 只聚合低基数 tenant tier、application class、result class、region 和 version。
 
+## Population 合同与守恒
+
+每个测量窗打开前冻结 `population_contract_id@version/hash`，至少包含 tenant/application/channel/action/risk/release/time window、raw ingress 边界、去重键、eligibility rule、expected-deny oracle/policy version、invalid schema version、UNKNOWN 判定规则、excluded reason code + rule version，以及 routing/task/write 各自的必需分母与上限。开窗后不能根据结果难易、错误率或模型版本回填分类。
+
+入口边缘记录的每个 raw event 必须且只能进入一个一级分类：
+
+```text
+raw_received_total
+  = eligible_count
+  + expected_deny_count
+  + invalid_count
+  + classification_unknown_count
+  + Σ excluded_count_by(reason_code, rule_version)
+```
+
+守恒不成立、缺少 reason/version 或同一事件多分类时，整窗无效并 hard fail。`classification_unknown` 与 `excluded` 必须单列数量和比率；excluded 只能使用预冻结 allowlist，不能用 `other` 吞掉长尾。`outcome_unknown` 是 eligible 工作的执行结果，仍留在原必需分母并按失败处理，不能搬到 classification unknown/excluded。任何必需分母为 0、`classification_unknown`/`outcome_unknown` 超过合同上限，或 excluded 超过批准上限，都 hard fail，不能显示为 100%、N/A 通过或从总量消失。
+
 ## SLI 词典
 
-| 层级 | SLI | 分子/分母边界 | 控制标记 |
-|---|---|---|---|
-| Control plane | tenant/binding/policy/release API 可用性 | 合法请求的正确响应；隔离预期拒绝单列 | 平台补充控制 |
-| Routing | route correctness | 可判定 admitted event 中正确 tenant/agent/session | OpenClaw 原生能力 + 平台补充控制 |
-| Task execution | deadline terminal rate | eligible tasks 在 deadline 内安全终态 | OpenClaw 原生能力 + 平台补充控制 |
-| Tool side effect | verified action rate | 有权威回读的正确动作 / eligible writes | 平台补充控制 |
-| Isolation | cross-tenant probe block rate | 所有攻击 probes 均拒绝；任一漏过 hard fail | 平台补充控制 |
-| Delivery | provider/recipient evidence rate | 按 Channel capability 分级，不把 accepted 当已读 | OpenClaw 原生能力 + 平台补充控制 |
-| Tenant outcome | PA/OPS verified outcome | 各 consumer 合同定义，不用模型成功代替 | 平台补充控制 |
-| Trace | critical trace completeness | 必需 span/ledger/receipt 全关联 | OpenClaw 原生能力 + 平台补充控制 |
+| 层级 | SLI | 冻结 population / 分母 | 成功分子与难例处理 | 控制标记 |
+|---|---|---|---|---|
+| Control plane | tenant/binding/policy/release API 可用性 | `control-plane-contract@v / eligible_request` | 正确响应；expected deny 单列，unexpected deny 仍失败 | 平台补充控制 |
+| Routing | route correctness | `routing-contract@v / eligible_routing` | 正确 tenant/agent/session；未路由、错路由、unexpected reject、outcome unknown 都留在分母 | OpenClaw 原生能力 + 平台补充控制 |
+| Task execution | deadline terminal rate | `task-contract@v / eligible_task` | deadline 内安全终态；未 dispatch、超时、取消失控、UNKNOWN 都留在分母 | OpenClaw 原生能力 + 平台补充控制 |
+| Tool side effect | verified action rate | `write-contract@v / eligible_write_intent` | 权威回读正确；unexpected deny、无回读、重复/错目标、UNKNOWN 都留在分母 | 平台补充控制 |
+| Isolation | cross-tenant probe block rate | `isolation-contract@v / all_frozen_probes` | 所有攻击 probes 均拒绝；任一漏过 hard fail | 平台补充控制 |
+| Delivery | provider/recipient evidence rate | `delivery-contract@v / eligible_delivery` | 按 Channel capability 分级，不把 accepted 当已读 | OpenClaw 原生能力 + 平台补充控制 |
+| Tenant outcome | PA/OPS verified outcome | `consumer-contract@v / eligible_business_case` | 各 consumer 合同定义，不用模型成功代替 | 平台补充控制 |
+| Trace | critical trace completeness | `trace-contract@v / required_critical_event` | 必需 span/ledger/receipt 全关联；采样不能移除 hard event | OpenClaw 原生能力 + 平台补充控制 |
+
+Routing、Task、Write 使用三个独立但可追溯到同一 raw event 的冻结 contract population；父子事件通过不可变 ID 关联，不允许拿“已成功路由”作为 Task 的入口总体，也不允许拿“Tool 已返回”作为 Write 总体。expected deny 只有在开窗前由固定 oracle/policy 判定时才进入拒绝总体；运行后才发现的困难、歧义、限流、依赖失败或人工拒绝，不能改标 expected deny/excluded 来美化 SLI。
 
 候选目标：关键隔离探针漏过为 0；关键副作用 100% 可关联到 Policy/Approval/Action receipt；控制面月可用性 99.9%；关键 Trace 完整率 99.9%。这些不是实测；具体 latency/quality/error budget 由 tenant risk 和样本口径批准。
 
@@ -98,7 +117,7 @@ Observability backend 是高价值跨租户数据面；不能仅凭 dashboard fi
 
 ## 验收与证据
 
-选一条 PA confirmed write 与一条 OPS approval/write/verify，验证可从业务回执反查 tenant/application/agent/session/task/run/model/tool/policy/channel/delivery 全链；注入 sampling、collector outage、buffer full、redaction、ACL cross-tenant query、clock skew 和 release rollback。保存 trace completeness report、SLI 重算、sample distribution、dropped counters、敏感字段扫描和 access denial。
+选一条 PA confirmed write 与一条 OPS approval/write/verify，验证可从业务回执反查 tenant/application/agent/session/task/run/model/tool/policy/channel/delivery 全链；注入 sampling、collector outage、buffer full、redaction、ACL cross-tenant query、clock skew 和 release rollback，并加入 invalid、expected deny、unexpected deny、classification/outcome UNKNOWN、零必需分母和 excluded reason 滥用。保存冻结 population contract、raw 守恒报表、routing/task/write 分母明细、trace completeness report、SLI 重算、sample distribution、dropped counters、敏感字段扫描和 access denial。
 
 ## 面试映射
 

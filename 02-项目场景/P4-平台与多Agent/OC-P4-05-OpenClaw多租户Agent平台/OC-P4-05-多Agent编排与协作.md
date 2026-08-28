@@ -13,7 +13,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-28
 ---
 
 # OpenClaw 多租户平台多 Agent 编排与协作
@@ -61,6 +61,8 @@ Binding 不能表达动态委派；Sub-agent 不是新的 Tenant；A2A 不能绕
 ```
 
 `tenant/application/environment/region` 从冻结父任务复制并签名，child 无权覆盖；预算采用父账户原子预留而非发放新总额；工具是交集而非 child 自报；证据只传不可变引用；结果必须通过 schema 与 provenance 校验；只有 `merge_owner` 能把 child 结果写入父任务判定。
+
+预算继承必须满足 [[OC-P4-05-容量成本与FinOps#分层预算与递归不可绕过|递归预算守恒]]：每个节点的 `budget_current = settled_rollup + outstanding_reserved_rollup + available`，child 未用但尚未释放的额度在 parent 仍算 outstanding；`released` 只记历史 flow，usage 或副作用 `UNKNOWN` 时不释放且停止新增委派。这样 retry、fallback、A2A 与更深层 child 只能消耗同一 root 的可审计余额，不能通过新建子树放大配额。
 
 ## 状态、事件与取消
 
