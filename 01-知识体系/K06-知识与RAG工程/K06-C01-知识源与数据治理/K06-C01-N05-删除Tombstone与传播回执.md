@@ -84,7 +84,11 @@ $$
 
 ### 删除状态机
 
-`requested → identity_verified → scope_resolved → hold_checked → tombstone_emitted → fanout_running → reconciled_complete|reconciled_partial|blocked_by_hold|failed`
+`requested → identity_verified → scope_resolved → hold_checked`
+
+- 无有效 hold：`hold_checked → tombstone_emitted → fanout_running → reconciling → reconciled_complete|reconciled_partial|failed`。
+- 缺少目标回执或探针未完成：`reconciled_partial → fanout_running → reconciling`，仅重试未确认目标并重新对账。
+- 存在有效 hold：`hold_checked → blocked_by_hold`；hold 到期或获授权解除后，必须 `blocked_by_hold → hold_checked → tombstone_emitted|fanout_running`，重新核验范围和策略快照后再继续，不能直接跳到完成态。
 
 终态只能由 reconciler 根据计划目标和实际回执计算，单个 worker 无权提前关闭全局请求。
 
@@ -170,7 +174,8 @@ GET  /deletions/{id}/verification   # 主动探针与残留结果
 ## 指标与分母
 
 - **删除传播完成率（比例）：** 分子为 deadline 前所有适用层均返回成功/确认不适用回执且主动探针无残留的请求数；eligible denominator 为已到 deadline、身份范围可解析且没有有效 hold 的删除请求数；用户在执行前撤回的请求排除，worker 失败保留在分母；零分母记 `not_applicable`。
-- **删除残留率（比例）：** 分子为 deadline 后在 chunk、vector、cache、summary 或 citation 任一主动探针仍命中的请求数；eligible denominator 为完成全层探针且探针版本、目标集合完整的到期删除请求数；验证基础设施故障的请求排除并告警；零分母记 `not_applicable`。
+- **主动探针完成率（比例）：** 分子为 probe deadline 前对计划中全部适用 chunk、vector、cache、summary、citation 目标完成版本匹配探针并形成确定结果的删除请求数；eligible denominator 为已到 probe deadline、身份范围可解析且无有效 hold 的全部删除请求数；探针服务故障、遍历截断、路由错误和超时保留在分母并记为未完成，执行前获授权撤回的请求排除；零分母记 `not_applicable`。
+- **删除残留率（条件比例）：** 分子为 deadline 后在 chunk、vector、cache、summary 或 citation 任一主动探针仍命中的删除请求数；eligible denominator 仅为同窗内全层探针完整且目标集合、探针版本可核验的到期删除请求数；该指标必须与主动探针完成率并列，基础设施故障通过完成率暴露，不能从运营分母消失；零分母记 `not_applicable`。
 - **端到端传播时延（非比例）：** eligible sample 为从 tombstone 生效到最后一个适用层确认不可消费、且全局终态为 complete 的请求；报告 P50/P95/P99，单位秒；partial、failed 与 held 请求不补成 deadline，而按状态单列。
 
 ## 验证清单

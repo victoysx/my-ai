@@ -144,7 +144,8 @@ POST /lineage/verify                 # 检查断边、循环、版本与 anchor
 ## 指标与分母
 
 - **生产派生边完整率（比例）：** 分子为具有可解析 upstream entity、activity run 和 transform version 的生产派生实体数；eligible denominator 为观察窗内首次进入可检索或可引用状态的 chunk、vector、summary、cache record 与 citation 数；临时 sandbox 输出排除；零分母记 `not_applicable`。
-- **孤儿派生物率（比例）：** 分子为无法回溯到 active 或合法保留 source version 的生产实体数；eligible denominator 为完成 lineage verify 的生产派生实体数；图遍历被截断的实体排除出比例并作为验证失败单列；零分母记 `not_applicable`。
+- **Lineage verify 完成率（比例）：** 分子为在 verify deadline 前得到 `complete=true`、且断边/循环/版本/anchor 检查均形成确定结果的生产派生实体数；eligible denominator 为到达 verify deadline 的全部应验证生产派生实体数；遍历超时、图截断、验证服务故障和未知节点均保留在分母并记为未完成，临时 sandbox 输出排除；零分母记 `not_applicable`。
+- **孤儿派生物率（条件比例）：** 分子为完整验证后确认无法回溯到 active 或合法保留 source version 的生产实体数；eligible denominator 仅为同窗内 `complete=true` 的生产派生实体数；该指标必须与 Lineage verify 完成率并列，不能用缩小后的条件分母代表全体生产实体，零分母记 `not_applicable`。
 - **影响图遍历时延（非比例）：** eligible sample 为指定 source version、遍历返回 `complete=true` 且节点计数可核验的 downstream 查询；报告 P50/P95 和最大值，单位毫秒，并按节点数分桶；超时查询作为失败率另报而非补成 deadline。
 
 ## 验证清单
