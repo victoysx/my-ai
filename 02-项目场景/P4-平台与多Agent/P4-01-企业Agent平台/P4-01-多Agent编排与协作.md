@@ -13,7 +13,7 @@ tags:
   - platform/multi-agent
 date: 2026-08-26
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 企业 Agent 平台多 Agent 编排与协作
@@ -44,6 +44,12 @@ updated: 2026-08-26
 
 消息只传不可变 artifact 引用和最小上下文，携带租户、任务、计划、Schema、截止时间与预算。共享黑板按版本/CAS 写入，事实、假设、建议和决策分类型并保留来源；Agent 不能覆盖权威业务状态。
 
+## 双消费者复跑轨迹
+
+两条 run 固定传播 `tenant_id/application_id/environment/subject/task/run/attempt/policy_version/capability_version`。tenant-a 的检索 child 与 tenant-b 的退款/审批 child 永不共享上下文、artifact、队列 lease 或 effect reservation；聚合器只能合并同一 tenant/application/run 的结果。
+
+注入 late child、重复消息、租户配额耗尽和取消：迟到结果只归档，噪声租户只背压自身，已提交副作用继续权威对账。编排器不因“共享平台”获得任何业务写权限。
+
 ## 状态、并发与终止
 
 任务状态 `CREATED -> PLANNED -> RUNNING -> VERIFYING -> SUCCEEDED/FAILED/REVIEW_REQUIRED/CANCELLED`；节点状态独立，并通过 attempt 记录重试谱系。并行分支固定输入快照，汇合器声明 `all/quorum/first-valid` 语义和冲突策略。取消传播到未提交节点，已产生副作用的节点进入确认/补偿流程。
@@ -57,6 +63,8 @@ updated: 2026-08-26
 ## 验收与证据
 
 构造并行研究、写动作审批和证据冲突三条任务，注入慢 Worker、重复消息、Supervisor 故障、黑板并发覆盖、循环和部分副作用。保存任务图版本、消息摘要、CAS 冲突、路由理由、预算消耗、终止原因和单 Agent 对照。只有协作净收益可量化且故障安全收束，才能开放多 Agent 模式。
+
+复跑比较任务图、租户键、child 输入/输出 ref、join 决策和终态，不比较自然语言逐字一致。任何跨租户 join 或 effect 即一票否决。
 
 ## 关联页面
 
