@@ -557,9 +557,333 @@ source_ids: [SRC-INTERVIEW-0067, SRC-INTERVIEW-0069]
 
 SRC-INTERVIEW-0067 仅提供公开系统设计/评测簇，未有两个等价多 Agent 评测面试簇，故标 C；0069 只核验多 Agent 需要独立评测以及成本高于单体的工程事实。
 
+## Q-K11-011：多 Agent 共识为什么不能替代业务系统的权威决定？
+
+### 逐题分类元数据
+question_id: Q-K11-011
+roles: [架构, 产品技术, 安全]
+primary_domain: K11-多Agent系统
+related_domains: [K04-Agent系统架构, K17-业务架构与行业应用]
+question_type: 原理
+difficulty: H
+frequency: C
+competencies: [理解, 分析, 决策]
+lifecycle: 设计
+project_level: P4
+answer_status: 待整理
+answer_id: A-K11-011
+frequency_confidence: medium
+source_ids: [SRC-INTERVIEW-0062, SRC-INTERVIEW-0068, SRC-INTERVIEW-0069]
+
+### 场景与约束
+
+五个 Agent 投票认定订单已退款，但支付系统仍显示处理中；多数 Agent 使用同一模型和缓存证据。
+
+### 问题
+
+请区分认识论共识、协调决定与业务事实，设计最终验证和冲突处理。
+
+### 考察意图与考察点
+
+考察候选人能否围绕“多 Agent 共识为什么不能替代业务系统的权威决定”建立可验证方案。
+
+### 合格信号
+
+Agent 共识只能聚合判断，订单事实由权威系统与可验证回执决定；同源 Agent 票数不能制造独立证据。
+
+### 优秀信号
+
+按证据独立性加权、检测相关错误，投票结果只触发查询或候选动作；未知状态进入对账和人工裁决。
+
+### 风险信号
+
+多数即真；更多 Agent 等于更可靠；completed 文本等于退款完成；忽略共享模型的共因失效。
+
+### 追问链
+
+先追问权威系统也延迟；再追问 Agent 证据不同但结论相同；最后追问业务需要先行动后确认。
+
+### 关联知识与项目
+
+关联 [[K11-领域地图]] 与 [[P4-项目地图]]。
+
+### 来源证据
+
+0062, 0068, 0069 提供相关面试或技术事实；等价近期题簇不足两个，故保守标 C。
+
+## Q-K11-012：层层委托时怎样限制深度、预算和权限衰减？
+
+### 逐题分类元数据
+question_id: Q-K11-012
+roles: [架构, 安全, 平台]
+primary_domain: K11-多Agent系统
+related_domains: [K14-安全权限与治理]
+question_type: 设计
+difficulty: H
+frequency: C
+competencies: [设计, 实现, 决策]
+lifecycle: 治理
+project_level: P4
+answer_status: 待整理
+answer_id: A-K11-012
+frequency_confidence: medium
+source_ids: [SRC-INTERVIEW-0040, SRC-INTERVIEW-0059, SRC-INTERVIEW-0070]
+
+### 场景与约束
+
+主 Agent 可花 100 元并调用写工具，子 Agent 又委托外部 Agent；递归深度失控时成本和权限可能放大。
+
+### 问题
+
+请设计委托 token、最大深度、预算分配、能力衰减、审计和终止。
+
+### 考察意图与考察点
+
+考察候选人能否围绕“层层委托时怎样限制深度、预算和权限衰减”建立可验证方案。
+
+### 合格信号
+
+子委托只能等于或小于上级权限、时间和预算，携带完整委托链；达到深度或预算立即拒绝，不允许自我扩权。
+
+### 优秀信号
+
+设置按风险的委托策略、循环检测、全局花费账本和撤销传播；外部委托重新认证并限制数据披露。
+
+### 风险信号
+
+复制主 Agent 凭据；子 Agent 自报成本；只限层数不限扇出；成功后自动扩大权限。
+
+### 追问链
+
+先追问并行子任务共享预算；再追问委托链跨组织；最后追问主 Agent 撤权。
+
+### 关联知识与项目
+
+关联 [[K11-领域地图]] 与 [[P4-项目地图]]。
+
+### 来源证据
+
+0040, 0059, 0070 提供相关面试或技术事实；等价近期题簇不足两个，故保守标 C。
+
+## Q-K11-013：跨 Agent 身份与信任如何建立、证明和撤销？
+
+### 逐题分类元数据
+question_id: Q-K11-013
+roles: [安全, 架构, 平台]
+primary_domain: K11-多Agent系统
+related_domains: [K14-安全权限与治理, K07-工具调用与协议]
+question_type: 设计
+difficulty: H
+frequency: C
+competencies: [理解, 设计, 实现]
+lifecycle: 治理
+project_level: P4
+answer_status: 待整理
+answer_id: A-K11-013
+frequency_confidence: medium
+source_ids: [SRC-INTERVIEW-0058, SRC-INTERVIEW-0059, SRC-INTERVIEW-0070]
+
+### 场景与约束
+
+企业与供应商 Agent 通过能力卡互相发现，名称可重复，端点会迁移；任务含客户数据且凭据不能长期共享。
+
+### 问题
+
+请设计服务身份、组织信任、能力证明、短期授权、端点绑定和撤销。
+
+### 考察意图与考察点
+
+考察候选人能否围绕“跨 Agent 身份与信任如何建立、证明和撤销”建立可验证方案。
+
+### 合格信号
+
+身份由受信主体签发并绑定组织、端点和受众；能力声明不等于授权，每任务使用范围受限的短期凭据。
+
+### 优秀信号
+
+加入工作负载证明、信任链、密钥轮换、吊销列表和跨域审计；异常能力或端点变化触发重新认证。
+
+### 风险信号
+
+Agent 名称当身份；HTTPS 即可信；能力卡自签；撤销只从目录删除。
+
+### 追问链
+
+先追问供应商并购；再追问证书轮换；最后追问离线 Agent 持有未过期 token。
+
+### 关联知识与项目
+
+关联 [[K11-领域地图]] 与 [[P4-项目地图]]。
+
+### 来源证据
+
+0058, 0059, 0070 提供相关面试或技术事实；等价近期题簇不足两个，故保守标 C。
+
+## Q-K11-014：跨组织 Agent 版本不一致时如何保持任务语义兼容？
+
+### 逐题分类元数据
+question_id: Q-K11-014
+roles: [架构, 平台, 应用开发]
+primary_domain: K11-多Agent系统
+related_domains: [K07-工具调用与协议, K04-Agent系统架构]
+question_type: 设计
+difficulty: H
+frequency: C
+competencies: [分析, 设计, 决策]
+lifecycle: 部署
+project_level: P4
+answer_status: 待整理
+answer_id: A-K11-014
+frequency_confidence: medium
+source_ids: [SRC-INTERVIEW-0049, SRC-INTERVIEW-0068, SRC-INTERVIEW-0070]
+
+### 场景与约束
+
+采购方使用协议 v2，供应商仍为 v1；双方对 cancelled、partial 和 artifact retention 的含义不同，任务可能持续两天。
+
+### 问题
+
+请设计版本协商、语义 profile、适配、防腐层和失败回退。
+
+### 考察意图与考察点
+
+考察候选人能否围绕“跨组织 Agent 版本不一致时如何保持任务语义兼容”建立可验证方案。
+
+### 合格信号
+
+握手明确协议与业务 profile，未知必需语义拒绝；内部状态不直接映射外部文本，适配器保留差异与原始事件。
+
+### 优秀信号
+
+建立双向 conformance、版本矩阵和兼容窗口，任务绑定协商版本；升级先影子，回退能继续旧任务。
+
+### 风险信号
+
+JSON 可解析即兼容；枚举未知当 completed；供应商承诺兼容就不测；任务中途换语义。
+
+### 追问链
+
+先追问 v1 无 partial；再追问供应商静默升级；最后追问双方都叫 cancelled 但副作用不同。
+
+### 关联知识与项目
+
+关联 [[K11-领域地图]] 与 [[P4-项目地图]]。
+
+### 来源证据
+
+0049, 0068, 0070 提供相关面试或技术事实；等价近期题簇不足两个，故保守标 C。
+
+## Q-K11-015：协调器故障后如何恢复分工而不重复执行？
+
+### 逐题分类元数据
+question_id: Q-K11-015
+roles: [架构, 平台, 应用开发]
+primary_domain: K11-多Agent系统
+related_domains: [K04-Agent系统架构, K15-工程化与生产运维]
+question_type: 实现
+difficulty: H
+frequency: C
+competencies: [设计, 实现, 诊断]
+lifecycle: 运行
+project_level: P4
+answer_status: 待整理
+answer_id: A-K11-015
+frequency_confidence: medium
+source_ids: [SRC-INTERVIEW-0017, SRC-INTERVIEW-0062, SRC-INTERVIEW-0069]
+
+### 场景与约束
+
+Supervisor 分配 200 个子任务后崩溃，部分 Worker 已完成但回执未写，另一些租约过期仍在运行；新 Supervisor 接管。
+
+### 问题
+
+请设计任务权威状态、租约、epoch、幂等结果和恢复扫描。
+
+### 考察意图与考察点
+
+考察候选人能否围绕“协调器故障后如何恢复分工而不重复执行”建立可验证方案。
+
+### 合格信号
+
+分配与状态持久化，Worker 携带 attempt/epoch；新协调器通过租约和权威状态接管，旧 epoch 结果不得覆盖新结果。
+
+### 优秀信号
+
+处理外部副作用查询、动态分支封口和重复完成，使用 fencing token；演练崩溃点并测恢复时间与重复率。
+
+### 风险信号
+
+协调器内存是真相；超时就重复分配；最后返回结果覆盖；用 leader 选举自动解决业务幂等。
+
+### 追问链
+
+先追问旧 Worker 完成更优结果；再追问租约时钟漂移；最后追问协调器数据库也短暂不可用。
+
+### 关联知识与项目
+
+关联 [[K11-领域地图]] 与 [[P4-项目地图]]。
+
+### 来源证据
+
+0017, 0062, 0069 提供相关面试或技术事实；等价近期题簇不足两个，故保守标 C。
+
+## Q-K11-016：多 Agent Trace 如何还原因果链与责任边界？
+
+### 逐题分类元数据
+question_id: Q-K11-016
+roles: [平台, 架构, 评测]
+primary_domain: K11-多Agent系统
+related_domains: [K15-工程化与生产运维, K13-数据评测与实验]
+question_type: 设计
+difficulty: H
+frequency: C
+competencies: [设计, 诊断, 优化]
+lifecycle: 运行
+project_level: P4
+answer_status: 待整理
+answer_id: A-K11-016
+frequency_confidence: medium
+source_ids: [SRC-INTERVIEW-0018, SRC-INTERVIEW-0062, SRC-INTERVIEW-0074]
+
+### 场景与约束
+
+一次研究任务生成 80 个并行 Span、跨三个 Agent 和两个队列；共享事实被修改三次，最终引用错误但单个 Agent 日志都显示成功。
+
+### 问题
+
+请定义任务、消息、事实版本、决策、调用和工件的关联，如何定位哪个 Agent 引入并传播错误。
+
+### 考察意图与考察点
+
+考察候选人能否围绕“多 Agent Trace 如何还原因果链与责任边界”建立可验证方案。
+
+### 合格信号
+
+使用稳定 task 和 message causation/correlation ID，事实与工件有版本和来源；异步边界用 link，重试 attempt 分离。
+
+### 优秀信号
+
+构建因果图、关键路径和责任事件，记录输入投影与策略版本而非全部敏感正文；按错误传播切片评测协作。
+
+### 风险信号
+
+只按时间排序日志；所有 Agent 共用 request_id；最终失败归责最后一个 Agent；全量记录思维文本。
+
+### 追问链
+
+先追问采样丢失中间 Span；再追问共享黑板并发覆盖；最后追问第三方 Agent 不支持 Trace。
+
+### 关联知识与项目
+
+关联 [[K11-领域地图]] 与 [[P4-项目地图]]。
+
+### 来源证据
+
+0018, 0062, 0074 提供相关面试或技术事实；等价近期题簇不足两个，故保守标 C。
+
 ## 本页复核说明
 
-本批 K11 共 10 题：B 级 7 题、C 级 3 题、A/D 级 0 题。所有 B 题均引用至少两个独立 E1/E2 来源簇；E4 仅用于技术事实核验。
+本批 K11 共 16 题：B 级 7 题、C 级 9 题、A/D 级 0 题。新增 6 题补齐业务权威、委托衰减、跨 Agent 身份、版本兼容、协调恢复与因果追踪。
 
 ## 相关页面
 
