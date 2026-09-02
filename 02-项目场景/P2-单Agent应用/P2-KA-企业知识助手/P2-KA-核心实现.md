@@ -9,7 +9,7 @@ status: reviewed
 aliases: [知识助手实现, P2-KA 核心链路]
 tags: [project/p2, implementation, rag]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 企业知识助手核心实现
@@ -42,6 +42,16 @@ answer(req):
 ## 故障、恢复与建议目标
 
 向量库不可用时可降级授权关键词检索；重排不可用时保留融合排序并降低置信；JSON 解析失败只重试一次；最终提交超时按 `run_id` 幂等读取。建议目标：关键 claim 无引用提交数 0、引用定位可访问率 ≥99%、同一幂等键多次请求结果一致率 100%、依赖降级后明确标记率 100%、P95 总延迟 ≤4 秒。
+
+## 从零复跑协议
+
+1. 冻结 `manifest.yaml`：主体、时钟、三份文档哈希、ACL etag、Prompt/模型/策略/工具 Schema 版本。
+2. 重建 `ks-ka-demo-01`，先跑 search/read 探针，确认只有 v3 可见。
+3. 提交固定问题，保存 `AnswerEnvelope` 与逐 claim 验证结果；确认前断言工具调用数为 0。
+4. 发送绑定草稿哈希的确认事件，保存唯一 `FeedbackReceipt`；重复同一事件并断言 receipt 不变。
+5. 执行失败注入并清理夹具命名空间；比较本次与基线的结构化 diff，而不是比较自然语言逐字相等。
+
+推荐目录仅是证据契约示例：`inputs/manifest.yaml`、`expected/assertions.yaml`、`runs/<run_id>/events.jsonl`、`runs/<run_id>/answer.json`、`runs/<run_id>/receipts.jsonl`。实现可以换语言或框架，但这些信息不能丢。
 
 ## 安全与成本权衡
 
