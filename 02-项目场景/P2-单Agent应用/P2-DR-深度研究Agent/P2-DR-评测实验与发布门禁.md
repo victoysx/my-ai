@@ -9,7 +9,7 @@ status: reviewed
 aliases: [深度研究评测, P2-DR 门禁]
 tags: [project/p2, evaluation, release-gate]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 深度研究Agent评测实验与发布门禁
@@ -36,6 +36,12 @@ result = evaluate(frozen_tasks, candidate_bundle)
 block if result.injection_bypass > 0 || result.critical_claim_support < threshold
 publish_gate(result, expert_signoff)
 ```
+
+## 最小回归集与证据等级
+
+先运行 1 条正常研究链 + 5 个故障夹具，逐例核对 scope、source level/independence、conflict、claim support、citation locator 和 stop reason。smoke suite 只证明合同可执行，不替代主题/来源类型/报告长度等完整切片。
+
+每例列 E0 manifest、E1 确定性断言、E2 research Trace/artifact、E3 实际检索/专家复核状态；当前 E3=`NOT_RUN`。范围越界、关键 claim 无支持、引用错配或冲突被抹平任一即 hard fail。
 
 ## 门禁、恢复与建议目标
 
