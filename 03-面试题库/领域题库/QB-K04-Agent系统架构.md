@@ -30,7 +30,7 @@ frequency: B
 competencies: [分析, 设计, 决策]
 lifecycle: 设计
 project_level: P4
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K04-001
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0003, SRC-INTERVIEW-0008, SRC-INTERVIEW-0009, SRC-INTERVIEW-0011]
@@ -497,7 +497,7 @@ source_ids: [SRC-INTERVIEW-0003, SRC-INTERVIEW-0008, SRC-INTERVIEW-0009, SRC-INT
 
 ### 关联知识与项目
 
-关联 [[K04-C10-N01-错误分类与重试资格]]、[[K04-C10-N02-幂等键去重窗口与并发]]、[[K04-C10-N04-Saga补偿不可逆与未知结果]] 与 [[P3-项目地图]]。
+关联 [[K04-C10-N01-错误分类与重试资格]]、[[K04-C10-N02-幂等键去重窗口与并发]]、[[K04-C10-N04-Saga补偿不可逆与未知结果]]、[[A-K04-009-工具副作用的幂等未知结果与补偿|已复核深度答案]]、[[高频问答]]、[[P1-05-安全与故障处理|Tool Runtime 故障案例]] 与 [[P3-项目地图]]。
 
 ### 来源证据
 

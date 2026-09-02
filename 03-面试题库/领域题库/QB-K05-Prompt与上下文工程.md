@@ -30,7 +30,7 @@ frequency: C
 competencies: [理解, 分析, 设计, 决策]
 lifecycle: 设计
 project_level: P2
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K05-001
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0025, SRC-INTERVIEW-0027, SRC-INTERVIEW-0034]
@@ -227,7 +227,7 @@ JSON 可解析即成功；失败无限让模型重写；让模型决定退款权
 
 ### 关联知识与项目
 
-关联 [[K05-领域地图]] 与 [[P2-项目地图]]，覆盖结构化输出与约束生成。
+关联 [[K05-C04-N01-Schema语法契约与业务语义]]、[[K05-C04-N02-约束解码解析校验与能力边界]]、[[K05-C04-N03-失败分类修复重试与拒绝]]、[[A-K05-004-结构化输出语法正确但语义错误|已复核深度答案]]、[[高频问答]]、[[P0-02-机制与实现|P0 参数校验实验]] 与 [[P2-项目地图]]。
 
 ### 来源证据
 

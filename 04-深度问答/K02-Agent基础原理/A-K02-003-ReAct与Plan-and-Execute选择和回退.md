@@ -11,7 +11,7 @@ roles:
   - 应用开发
   - 算法
   - 架构
-status: draft
+status: reviewed
 aliases:
   - ReAct 与 Plan-and-Execute 如何选择和回退
   - ReAct 和计划执行范式选型
@@ -132,6 +132,7 @@ ReAct 原论文覆盖 HotpotQA、FEVER、ALFWorld 和 WebShop 等特定设置；
 
 ## 关联知识与项目
 
+- 高频入口：[[高频问答]]。
 - 题卡：[[QB-K02-Agent基础原理#Q-K02-003：ReAct 与 Plan-and-Execute 如何选择和回退？|Q-K02-003]]。
 - ReAct 候选—动作—观察边界：[[K02-C06-N01-ReAct机制与轨迹边界]]。
 - 计划版本、执行账本与重规划：[[K02-C06-N02-PlanAndExecute与重规划]]。

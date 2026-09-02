@@ -213,4 +213,6 @@ ReAct 论文在 HotpotQA、FEVER、ALFWorld 与 WebShop 等受控任务中验证
 
 ## 相关导航
 
+深度答案：[[A-K02-003-ReAct与Plan-and-Execute选择和回退]] · [[QB-K02-Agent基础原理#Q-K02-003：ReAct 与 Plan-and-Execute 如何选择和回退？|题卡 Q-K02-003]]
+
 [[K02-C06-章节导读]] · [[K02-C06-N02-PlanAndExecute与重规划]] · [[K02-C06-N03-Router与受限工具选择]] · [[K02-C06-N04-范式组合与选择]] · [[K02-C04-章节导读]] · [[K02-C05-章节导读]] · [[Wiki首页]]

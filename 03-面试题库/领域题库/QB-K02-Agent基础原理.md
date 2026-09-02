@@ -30,7 +30,7 @@ frequency: B
 competencies: [分析, 设计, 决策]
 lifecycle: 需求
 project_level: P2
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K02-001
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0003, SRC-INTERVIEW-0008, SRC-INTERVIEW-0011, SRC-INTERVIEW-0013]
@@ -173,7 +173,7 @@ source_ids: [SRC-INTERVIEW-0003, SRC-INTERVIEW-0008, SRC-INTERVIEW-0009, SRC-INT
 
 ### 关联知识与项目
 
-关联 [[K02-C06-N01-ReAct机制与轨迹边界]]、[[K02-C06-N02-PlanAndExecute与重规划]]、[[K02-C06-N04-范式组合与选择]] 与 [[P2-项目地图]]。
+关联 [[K02-C06-N01-ReAct机制与轨迹边界]]、[[K02-C06-N02-PlanAndExecute与重规划]]、[[K02-C06-N04-范式组合与选择]]、[[A-K02-003-ReAct与Plan-and-Execute选择和回退|已复核深度答案]]、[[高频问答]]、[[P0-01-机制与实现|P0 ReAct 实验]] 与 [[P2-项目地图]]。
 
 ### 来源证据
 
@@ -192,7 +192,7 @@ frequency: B
 competencies: [分析, 设计, 决策]
 lifecycle: 治理
 project_level: P3
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K02-004
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0003, SRC-INTERVIEW-0011, SRC-INTERVIEW-0013, SRC-INTERVIEW-0014]
@@ -551,7 +551,7 @@ source_ids: [SRC-INTERVIEW-0001, SRC-INTERVIEW-0002, SRC-INTERVIEW-0003, SRC-INT
 
 ### 关联知识与项目
 
-关联 [[K02-C07-N04-自治升级降级证据]]、[[K02-C10-N04-升级问责与协作评测]]、[[K03-C10-N03-上线复盘与因果边界]] 与 [[P4-项目地图]]。
+关联 [[K02-C07-N04-自治升级降级证据]]、[[K02-C10-N04-升级问责与协作评测]]、[[K03-C10-N03-上线复盘与因果边界]]、[[A-K02-010-从演示到生产Agent的项目复盘|已复核深度答案]]、[[高频问答]]、[[P4-01-演进复盘与面试表达|P4 平台复盘案例]] 与 [[P4-项目地图]]。
 
 ### 来源证据
 

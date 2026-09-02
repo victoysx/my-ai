@@ -30,7 +30,7 @@ frequency: B
 competencies: [分析, 设计, 实现]
 lifecycle: 开发
 project_level: P1
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K07-001
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0040, SRC-INTERVIEW-0043, SRC-INTERVIEW-0044, SRC-INTERVIEW-0045, SRC-INTERVIEW-0051, SRC-INTERVIEW-0052]
@@ -65,7 +65,7 @@ source_ids: [SRC-INTERVIEW-0040, SRC-INTERVIEW-0043, SRC-INTERVIEW-0044, SRC-INT
 
 ### 关联知识与项目
 
-关联 [[K07-领域地图]] 与 [[P1-项目地图]]。
+关联 [[K07-C02-N01-能力边界命名与副作用契约]]、[[K07-C02-N02-输入类型必填空值与默认语义]]、[[K07-C02-N03-组合约束Tagged-Union与生成友好性]]、[[K07-C02-N05-Schema版本兼容弃用与迁移]]、[[A-K07-001-稳定Tool-Schema设计|已复核深度答案]]、[[高频问答]]、[[P1-05-契约与接口|Tool Runtime 契约案例]] 与 [[P1-项目地图]]。
 
 ### 来源证据
 
