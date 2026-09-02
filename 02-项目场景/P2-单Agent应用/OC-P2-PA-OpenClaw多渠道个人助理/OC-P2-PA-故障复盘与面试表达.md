@@ -14,7 +14,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-09-02
 tags: [project/p2, incident, interview, drills]
 ---
 
@@ -120,9 +120,17 @@ tags: [project/p2, incident, interview, drills]
 
 未知影响标 `UNKNOWN`，不用“应该没有用户受影响”。修复任务要同时改代码/配置、检测、runbook 和演练，不只加 Prompt。
 
+## 五故障一条故事线
+
+`PA-DEMO-01` 把五个故障放在同一正常轨迹上：入口处用错 session 证明身份隔离；确认处重放 approval 证明单次消费；调度处重复 tick 证明后台去重；出口处断开 sink 证明 effect 与 delivery 解耦；最后删除时区记忆证明可撤回上下文。每次只改变一个变量，复用同一 owner、时钟、payload 和 oracle。
+
+复盘不说“OpenClaw 出错”，而是定位到 admission/binding/session、confirmation/effect、scheduler、delivery 或 memory lifecycle 中的具体 owner 和漏检门。每条结论附 E0–E3 级别；没有 E3 时只声称“合成夹具设计可验证”。
+
 ## 30 秒表达
 
 > 我设计的是一个 OpenClaw 多渠道个人助理，核心不是“会聊天”，而是用 `(channel, account, peer)` 隔离主体，将建议、草稿、确认执行和禁止动作分层。写操作经过参数确认、幂等账本和权威回读；身份混淆或未授权执行一次即阻断发布。目前是可执行设计，不声称已上线。
+
+若要补充可学习性，可再说：“我用一条提醒+待办主线串起七级关联键，并用五个单变量故障证明跨渠道隔离、确认去重、后台恢复、投递状态和记忆删除；所以别人可以按 manifest 重放，而不是只听架构描述。”
 
 ## 2 分钟表达
 

@@ -12,7 +12,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 tags: [project/p2, performance, cost, capacity]
 ---
 
@@ -50,6 +50,12 @@ W_total = W_admission + W_binding + W_queue + W_context
 - `queue_wait_ms` 按 channel/session priority，区分同 session 阻塞和全局容量不足；
 - model/tool/postcondition/delivery 分段时间，`UNKNOWN` 保留原始截止时间；
 - automation lateness = `actual_start - scheduled_at`，不与对话首响混合。
+
+### 最小性能基线
+
+先以 `PA-DEMO-01` 单请求记录 admission、context、plan、confirmation wait（单独报告）、effect、readback、delivery 七段时间与调用数；再用同一夹具做 `1 → 5 → 10` 并发阶梯及一次 scheduler 突发。冷/热 session、正常/投递失败分别报告，不把用户确认等待混入系统处理时延。
+
+固定可控时钟、样本数、缓存状态、provider stub 延迟和 retry cap。成本按“成功 task effect”“成功 reminder run”“成功 delivery”分账；delivery 失败但业务已完成时，业务成本与重投成本不能互相覆盖。没有真实价格时保留 token/调用/CPU 时间并标记 `calibration_required`。
 
 ## 最坏重试上界
 
@@ -111,6 +117,8 @@ type CostEntry = {
 ## 验收与证据
 
 使用到达率阶梯、automation 峰值、尾延迟、provider 429/超时、Tool unknown、delivery retry 做组合压测。证明每个真实 attempt 在上界内、预留不超账户、账本恒等式成立、降级次序不改安全。保存冻结 manifest、原始时序、分位数、attempt/cost ledger、unknown 和饱和点。
+
+教学基线结束后清空负载覆写、临时 job/task、session cache 和 delivery sink，并用 provider/job 查询证明 effect 数回到预期。任一容量降级绕过身份、确认或去重门，本轮数据全部作废。
 
 ## 面试映射
 

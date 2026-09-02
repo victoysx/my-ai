@@ -12,7 +12,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 tags: [project/p2, memory, data-governance, knowledge]
 ---
 
@@ -51,6 +51,12 @@ type MemoryCandidate = {
 2. 外部内容仅能是 `untrusted` candidate，不能通过自述更改 provenance/trust。
 3. 对高影响偏好（时区、默认日历、联系人别名）先回显再写；每次使用时核对有效期与主体。
 4. 冲突时用 `supersession_key` 追加新版、保留旧版证据，不静默覆盖；不同主体的 candidate 不参与同一冲突集。
+
+## `PA-DEMO-01` 数据夹具
+
+夹具只保存一条 owner 时区偏好 `tz-owner-01=Asia/Shanghai`、一个空 task provider、一个空 automation store、两个互不相连的 Telegram/Slack peer 和一个合成 delivery sink。`identityLinks` 为空，确保跨渠道相同显示名不会自动合并。每个源文件、session snapshot、memory index 与 provider seed 都写哈希。
+
+删除实验 `F-MEMDEL-01` 以 `deletion_id=del_pa_demo_01` 覆盖 source、session/archive、index 和 cache；完成后用原查询和三个近似查询做负向检索。删除后再次发送“明早 9 点”时不得沿用旧时区，应进入结构化澄清。备份例外未到销毁日期时状态只能是 `PARTIAL`。
 
 ## 检索、更新与删除
 
@@ -98,6 +104,8 @@ per-agent workspace/session/memory 保存 owner 个人上下文；shared referen
 ## 验收与证据
 
 对写入、召回、使用、更新、删除分别评分，不用端到端答对率遮盖泄露。保存 candidate provenance、memory snapshot hash、filter reason、source/ACL version、deletion scope 和 negative-query 结果。建议硬门：跨主体召回 0、被删内容命中 0、无授权文档进上下文 0；未运行。
+
+复跑前从零创建夹具命名空间，复跑后清除 session、memory source/index、provider seed、临时 receipt 与合成渠道事件；只保留脱敏 manifest、断言和删除证明。若下一次运行依赖上一次残留状态，就不具备可复现性。
 
 ## 面试映射
 

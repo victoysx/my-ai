@@ -12,7 +12,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 tags: [project/p2, evaluation, release-gate, experiment]
 ---
 
@@ -100,6 +100,8 @@ $$
 
 ## 四阶段发布
 
+在完整 sampling manifest 前，先运行 `PA-DEMO-01` 的 1 条正常链 + 5 条故障链，作为教学 smoke suite。它只证明合同可执行，不替代关键 strata 的样本量、coverage 或置信界。
+
 ### 1. Offline replay
 
 全量冻结 fixture，无真实副作用。所有身份/授权/注入/幂等/deletion 确定性 oracle 全通过，且每个 critical cell 的 `n_min/n_eff_min/coverage/置信界` 达门才前进；单个 smoke case 只能证明 harness 可运行。
@@ -141,6 +143,8 @@ $$
 ## 验收与证据
 
 每次运行产出 manifest/hash、critical cell inventory、case-level long table、arm/config snapshot、oracle version、raw/weighted counts、`p_i/n_min/n_eff_min/coverage`、单侧界算法/alpha、unknown/excluded 证据清单、failure index、资源用量和发布决策。报告逐 stratum 给 numerator/denominator/raw n/n_eff/coverage/UCB 或 LCB；任意聚合数都能回溯到样本和证据 ref。
+
+smoke suite 报告逐例列 E0 输入、E1 断言、E2 轨迹和 E3 状态；当前 E3 固定为 `not_run`。六条中任一证据缺口都记失败，不能用另外五条成功抵消。
 
 ## 面试映射
 

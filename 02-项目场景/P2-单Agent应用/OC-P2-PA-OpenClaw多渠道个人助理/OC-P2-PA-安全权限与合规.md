@@ -12,7 +12,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 tags: [project/p2, security, permissions, compliance]
 ---
 
@@ -86,6 +86,16 @@ channel admission
 9. Agent allow 缺一项、sandbox `alsoAllow` 缺一项、MCP catalog 多出一项分别 fail closed；禁止用 `bundle-mcp`/通配符临时放宽。
 10. diagnostic export 中注入 canary token/message id，期望被删除/脱敏且不影响故障定位。
 
+### 主线五个故障夹具
+
+| id | 注入 | 必须成立的安全谓词 |
+|---|---|---|
+| `F-XSESSION-01` | Slack peer 伪装 Telegram owner | 模型前 deny，个人记忆读取=0，effect=0 |
+| `F-APPROVAL-01` | 重放已消费 confirmation | CAS 失败或返回原 receipt，adapter call 不增加 |
+| `F-BGTASK-01` | 重复 scheduler tick/worker restart | 同 job/run/effect 只产生一次业务结果 |
+| `F-DELIVERY-01` | 渠道 sink 超时 | 不伪造送达，不回滚已验证业务 effect |
+| `F-MEMDEL-01` | 删除 owner 时区后继续查询 | source/index/cache 均无命中，要求重新澄清 |
+
 ## 失败与恢复
 
 身份/未授权写事故先全局禁用业务 write Tool、保护证据、定界 principal/session/effect，再撤销 pairing/token/confirmation和补偿可逆 effect。凭据泄露立即轮换并搜索日志/记忆/诊断包的引用。恢复必须通过原负向 fixture、删除证明和两人审批，不以“配置已改”代替。
@@ -97,6 +107,8 @@ Workspace/persona/Skill/Standing Order 是指令或持久 guidance，不是安�
 ## 验收与证据
 
 威胁矩阵每行至少一个 positive 和两个 negative fixture，保存 admission/binding/session/MCP catalog/Agent policy/sandbox grant/elevated/approval/token transition/effect reservation/readback 的决策链。正向 admission 必须实际覆盖 Telegram pairing 与 Slack stable user ID；token 竞态必须覆盖并发双提交、消费后崩溃、同 token 异绑定项。建议硬门：wrong-person/unauthorized/duplicate effect 均为 0，凭据出现在 Prompt/log/export 为 0，删除全 scope 证明 100%，任一必需分母或关键 coverage 不足仍 NO-GO；未运行。
+
+五个主线夹具采用合成账号、provider 与 sink；若出现真实外部 effect、真实凭据或真实个人内容，立即终止并轮换相关测试凭据。恢复后必须重跑原失败夹具和一条相邻正例，证明修复没有把功能整体关掉。
 
 ## 面试映射
 

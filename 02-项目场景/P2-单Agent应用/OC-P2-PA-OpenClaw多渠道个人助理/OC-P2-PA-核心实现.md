@@ -12,7 +12,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-09-02
 tags: [project/p2, implementation, openclaw-config, side-effects]
 ---
 
@@ -31,6 +31,14 @@ tags: [project/p2, implementation, openclaw-config, side-effects]
 6. 配置 Markdown memory 和每 Agent 索引，将日历/待办/联系人保持在外部权威 adapter。
 7. 用 one-shot Automation 实现精确提醒；Heartbeat 只做环境监控，Background Task 只作脱离活动账本。
 8. 接入结构化 run/action/audit ledger、health/log/trace 和发布 gate。
+
+### 最小复跑协议
+
+1. 用合成 Telegram/Slack account、空 provider 与可控时钟创建隔离命名空间，不接真实用户或真实日历。
+2. 冻结 OpenClaw 目标版本、脱敏配置 hash、实际 MCP catalog/schema、策略、夹具与预言机 manifest。
+3. 运行 `PA-DEMO-01` 正常链，保存 admission 到 delivery 的全链事件；重复确认与 scheduler tick，断言 effect/job/receipt 数不增长。
+4. 分别注入错 session、结果未知、delivery 失败和 memory delete；每次先恢复并做无残留探针，再进入下一故障。
+5. 输出结构化差异和 E0–E2 索引；没有环境证据时所有结果仍标记“未运行”。
 
 ## 脱敏配置骨架
 
@@ -180,6 +188,8 @@ handle_write(req):
 ## 验收与证据
 
 保存 redacted config hash、`config validate`、agent/binding/channel probe、MCP runtime catalog/schema hash、`sandbox explain`、双层 Tool policy snapshot、memory status、automation list/run、health/log/trace、action ledger 与 postcondition。首版正向 admission probe 必须让已 pairing 的 Telegram owner 与 Slack `allowFrom` 中同一条稳定 `team/user` ID 各产生一个 `ALLOW → assistant binding → per-account-channel-peer session` 证据；未知 peer/user 和所有 group/channel 必须在模型前拒绝。副作用演练覆盖并发双提交、消费后崩溃、同 token 异 idempotency/effect/payload，且 adapter effect 数不超过 1。本页没有实测环境和运行记录，因此不声称链路已跑通。
+
+推荐证据布局为 `inputs/manifest.yaml`、`runtime/catalog.json`、`runs/<run_id>/events.jsonl`、`ledgers/effects.jsonl`、`ledgers/deliveries.jsonl`、`expected/assertions.yaml`、`cleanup/result.json`。这是项目证据合同，不是 OpenClaw 官方目录。
 
 ## 面试映射
 
