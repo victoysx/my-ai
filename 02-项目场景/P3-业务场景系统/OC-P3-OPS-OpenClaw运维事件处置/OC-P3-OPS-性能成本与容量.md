@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置性能成本与容量
@@ -47,6 +47,12 @@ max_burst_cost = I × max_cost_per_incident
 ```
 
 `max_cost_per_incident` 是冻结货币单位/incident，`max_burst_cost` 是同一货币单位/窗口 `W`；税费、网络和人工成本若适用，必须在价格目录另设最坏项后再放行，不能假设为零。Controller 在每个 model/tool call 前用已用量加该调用最坏预估做 admission；token、扫描字节、单事故成本或突发成本任一将越界，就取消可选 child、禁止新模型/遥测调用并转 `evidence-only + NEEDS_HUMAN`，不得临时换到未冻结价格或更宽权限的 provider/tool。
+
+## 可复现容量切片
+
+阶段 A 用 `OPS-INC-01` 单事故分解 alert/IMS、两 child、合并、审批等待（单独报告）、执行回读、outbox 时延与调用数；阶段 B 以固定告警重复率和 `1 → 5 → 10` 并发做 burst，注入一个 slow child 与 audit sink backlog。
+
+固定可控时钟、child 并发/截止时间、worker 配额、retry cap 和 stub 延迟。拥塞时先裁剪低价值并行证据、保留 IMS/审批/回读；不得用共享 Controller 写权限或跳过审计换吞吐。unknown 与人工接管分别计成本。
 
 ## 阶段预算和背压
 
@@ -102,6 +108,8 @@ Provider 429、遥测超时和队列积压分别熔断，避免共享重试风�
 并发默认提高后，事故风暴可能同时放大模型请求、subagent、遥测查询、审批通知和 executor 压力。容量模型按 severity/tenant/incident 分配 admission、child budget 和写动作配额，高风险事故不因进度卡数量获得更多执行权。
 
 成本分母使用已达到业务后置条件且审计闭合的 incident task；失败、取消、unknown 和人工接管单独报告。remote worker、progress 存储、媒体证据和 provider fallback 进入总成本，不以 token 费用替代完整 FinOps。
+
+结束后删除合成事故/change/outbox、关闭故障开关并查询 target effect 数；任一重复变更或跨事故证据混入使本轮容量结论作废。
 
 ## 相关导航
 

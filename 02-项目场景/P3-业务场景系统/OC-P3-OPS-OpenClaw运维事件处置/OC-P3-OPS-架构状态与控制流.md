@@ -14,7 +14,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置架构状态与控制流
@@ -59,6 +59,12 @@ source_event_id -> alert_id -> incident_id/state_version
 
 业务状态机旁有正交审计状态 `AUDIT_PENDING → AUDIT_COMMITTED | AUDIT_RECONCILE_REQUIRED`。副作用完成后，executor 必须先把 receipt、权威 postcondition 回读、`AUDIT_PENDING` 和 outbox 事件原子耐久写入 IMS，随后才尝试不可变审计库；sink 失败不得抹掉或回滚已经发生的副作用，而是保持 tenant/environment 写冻结，由幂等 reconciler 按 `audit_event_id/outbox_id` 补写并对账。只有拿到 `audit_record_id` 且 outbox checkpoint 连续后才能解除冻结。
 
+## `OPS-INC-01` 关联与状态轨迹
+
+使用 `alert_id → incident_id/state_version → child_task_id/evidence_id → proposal_id → approval_id → change_id/idempotency_key → readback_id → outbox_id` 关联。Controller 拥有编排 revision 与预算，不拥有 IMS 事故状态、审批决定或目标变更事实。
+
+late child 只有在 parent 尚接收、incident version 未变且证据仍新鲜时才能合并；否则归档为 stale observation。change 进入 `UNKNOWN` 时暂停新执行，先由目标系统/adapter ledger 回读；audit outbox 与业务 change 分开结算。
+
 ## 多 Agent 并行合同
 
 Controller 是唯一计划、预算、合并和取消 Owner。日志、指标、变更 review specialist 是可选的只读 worker：接收冻结 `IncidentSlice`，输出结构化 `EvidenceEnvelope`，无 IMS 写权限、无执行工具、不得互相派生。并行只在证据查询互不依赖且预期区分度高时启用。
@@ -102,6 +108,8 @@ OpenClaw Agent/Workspace/Session 隔离不替代业务租户与事故隔离。Sp
 状态链补充 `worker placement/checkpoint/progress/question/permission/delivery`，但权威事故状态仍在 IMS。推荐链路：`alert → IMS version → diagnostic tasks/subagents → structured question → exact permission → isolated executor → receipt/postcondition → audit outbox → progress/delivery`。
 
 Gateway/worker 重启只能从耐久 checkpoint 恢复计算；若工具调用可能已发送，先按 operation ref 查询外部系统。恢复同一 turn 时不得重复消费批准或重新执行 effect。remote worker 与本地 executor 同时持写权属于 hard fail。
+
+状态回放只重算诊断与合并，不重新执行生产 change。每次恢复先读取 IMS/目标系统，再恢复 OpenClaw Task/Session 投影，顺序反过来会把投影误当事实。
 
 ## 相关导航
 
