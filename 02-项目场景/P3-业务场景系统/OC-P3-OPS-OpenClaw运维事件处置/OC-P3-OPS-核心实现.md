@@ -14,7 +14,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 ---
 
 # OpenClaw 运维事件处置核心实现
@@ -232,6 +232,12 @@ OpenClaw Session 保存交互上下文，Task 记录后台运行，Agent memory 
 - [Sub-agents](https://docs.openclaw.ai/tools/subagents)：`sessions_spawn` 创建独立 child Session 和后台 Task，并受深度/child/并发限制。
 - [Configuration — tools and custom providers](https://docs.openclaw.ai/gateway/config-tools)：MCP server、Sandbox plugin/MCP 额外工具门与 `tools.subagents.tools` 的当前配置合同。
 - [Background tasks](https://docs.openclaw.ai/automation/tasks)：Task 状态用于后台工作对账，但不能替代 IMS。
+
+## 2026.8.1 版本迭代校正
+
+实现层新增两个适配器：一是将 OpenClaw structured question 映射为 IMS version-bound decision；二是把 recurring permission 映射为 payload-bound capability grant。两者都由 IMS CAS 消费，OpenClaw UI 只传递和展示。
+
+masked credential 通过受控代理注入独立 executor，模型、workspace、Session transcript 和普通日志只持 SecretRef。progress 由 Task/IMS/outbox 事实重建，不能由模型自然语言自行声明。Plugin/provider 外置后，生产能力目录保存包版本、来源、宿主兼容和重启状态。
 
 ## 相关导航
 

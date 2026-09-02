@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 ---
 
 # OpenClaw 运维事件处置性能成本与容量
@@ -96,6 +96,12 @@ Provider 429、遥测超时和队列积压分别熔断，避免共享重试风�
 - [Configuration — agents](https://docs.openclaw.ai/gateway/config-agents)：Agent 级并发、模型和上下文预算需纳入容量模型。
 - [Exec tool](https://docs.openclaw.ai/tools/exec)：工具 timeout、后台运行与批准等待影响阶段 deadline。
 - [Prometheus metrics](https://docs.openclaw.ai/gateway/prometheus)：运行指标用于观测 Gateway/Agent 局部容量，不替代业务事故分母。
+
+## 2026.8.1 版本迭代校正
+
+并发默认提高后，事故风暴可能同时放大模型请求、subagent、遥测查询、审批通知和 executor 压力。容量模型按 severity/tenant/incident 分配 admission、child budget 和写动作配额，高风险事故不因进度卡数量获得更多执行权。
+
+成本分母使用已达到业务后置条件且审计闭合的 incident task；失败、取消、unknown 和人工接管单独报告。remote worker、progress 存储、媒体证据和 provider fallback 进入总成本，不以 token 费用替代完整 FinOps。
 
 ## 相关导航
 

@@ -12,7 +12,7 @@ domains:
   - K16-交互体验与可信呈现
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 tags: [project/p2, requirements, metrics, personal-assistant]
 ---
 
@@ -94,6 +94,12 @@ tags: [project/p2, requirements, metrics, personal-assistant]
 ## 官方依据
 
 核验日期：2026-08-27。[Automation](https://docs.openclaw.ai/automation) 区分精确调度的 Automation 与环境感知 Heartbeat；[Automations](https://docs.openclaw.ai/automation/cron-jobs) 说明 job 由 Gateway 调度并持久化；[Channel outbound API](https://docs.openclaw.ai/plugins/sdk-channel-outbound) 用于区分 provider accepted 与 recipient delivered。业务指标和阈值是本项目设计，不是 OpenClaw 官方承诺。
+
+## 2026.8.1 版本迭代校正
+
+业务流程增加四类明确交互：历史搜索、Memory 召回说明、结构化澄清和凭据请求。结构化问题的 option、自由文本与 Skip 必须映射到同一业务状态机；用户跳过不能被解释为同意。凭据请求只返回受控句柄，助理不得在对话里复述 secret。
+
+后台提醒或自动化默认目标发生变化时，需求指标要分开统计 task completion、delivery success、owner-DM reachability 和 user acknowledgement。媒体任务还需记录上传、处理、播放和 reload 保留的独立终态。
 
 ## 相关导航
 

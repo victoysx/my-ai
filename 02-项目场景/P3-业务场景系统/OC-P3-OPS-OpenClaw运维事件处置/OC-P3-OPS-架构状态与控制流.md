@@ -14,7 +14,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 ---
 
 # OpenClaw 运维事件处置架构状态与控制流
@@ -96,6 +96,12 @@ OpenClaw Agent/Workspace/Session 隔离不替代业务租户与事故隔离。Sp
 - [Multi-agent routing](https://docs.openclaw.ai/concepts/multi-agent)：Agent 有独立 Workspace、agentDir 和 Session store。
 - [Sub-agents](https://docs.openclaw.ai/tools/subagents)：子 Agent 是独立 Session 和后台 Task，可配置并发、超时、深度与 child 数。
 - [Background tasks](https://docs.openclaw.ai/automation/tasks)：任务执行状态和结果交付状态分离，适合恢复对账。
+
+## 2026.8.1 版本迭代校正
+
+状态链补充 `worker placement/checkpoint/progress/question/permission/delivery`，但权威事故状态仍在 IMS。推荐链路：`alert → IMS version → diagnostic tasks/subagents → structured question → exact permission → isolated executor → receipt/postcondition → audit outbox → progress/delivery`。
+
+Gateway/worker 重启只能从耐久 checkpoint 恢复计算；若工具调用可能已发送，先按 operation ref 查询外部系统。恢复同一 turn 时不得重复消费批准或重新执行 effect。remote worker 与本地 executor 同时持写权属于 hard fail。
 
 ## 相关导航
 

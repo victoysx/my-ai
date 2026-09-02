@@ -13,7 +13,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-28
+updated: 2026-08-31
 ---
 
 # OpenClaw 多租户平台多 Agent 编排与协作
@@ -134,6 +134,12 @@ child 只能获得 TaskEnvelope 明示的最小工具、证据、预算和时限
 - [Background tasks（OpenClaw 官方文档）](https://docs.openclaw.ai/automation/tasks)：核验 Task 状态与交付分离。
 
 易变性说明：Session tools、Sub-agent nesting 和 A2A 配置可能变化；实施时锁定版本、有效 Tool profile 和 task schema。
+
+## 2026.8.1 版本迭代校正
+
+durable progress 与 subagent activity 改善协作可见性，但平台仍以 parent/child Task、delegation budget、checkpoint 和 terminal result 为事实。子 Agent 可见完成不等于父 Session 已接收；失败通知不得泄漏其他租户或私有 worker 细节。
+
+remote/cloud placement 纳入调度决策：每次委托保存 tenant/cell、agentId、session key、worker identity、workspace digest、policy 和 budget。跨 Session messaging 只走支持的路由，禁止用共享 workspace 或非隔离消息总线绕过租户边界。
 
 ## 相关导航
 

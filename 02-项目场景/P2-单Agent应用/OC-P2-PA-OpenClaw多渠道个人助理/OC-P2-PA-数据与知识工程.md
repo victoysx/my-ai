@@ -12,7 +12,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 tags: [project/p2, memory, data-governance, knowledge]
 ---
 
@@ -106,6 +106,12 @@ per-agent workspace/session/memory 保存 owner 个人上下文；shared referen
 ## 官方依据
 
 核验日期：2026-08-27。[Memory overview](https://docs.openclaw.ai/concepts/memory) 说明 Markdown 记忆、bootstrap 预算和索引入口；[Builtin memory engine](https://docs.openclaw.ai/concepts/memory-builtin) 说明每 Agent SQLite、chunk 和 provenance；[Session management](https://docs.openclaw.ai/session) 说明 session scope 与 identity link。保留期、删除工作流和 adapter ACL 是本项目设计。
+
+## 2026.8.1 版本迭代校正
+
+数据面将 Conversation Search、Active Memory、grounded dreaming、workspace 文件和外部知识源拆开。Search 只在调用者可见 Session 内按精确词句检索；Memory excerpt 保存来源 Session、时间、可见范围和是否进入当前 prompt；grounded dreaming 产物保留来源与变更审计。
+
+无 reset policy 的长期 Session 会累积更多陈旧和敏感上下文，因此增加保留、删除、opt-out、过期和冲突裁决。个人助理不得用记忆内容覆盖日历、工单、联系人或支付系统的权威状态，关键事实必须实时回读。
 
 ## 相关导航
 

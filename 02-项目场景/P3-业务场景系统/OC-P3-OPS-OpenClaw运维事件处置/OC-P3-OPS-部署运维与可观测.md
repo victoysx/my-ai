@@ -13,7 +13,7 @@ domains:
   - K18-云原生与DevOps
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 ---
 
 # OpenClaw 运维事件处置部署运维与可观测
@@ -85,6 +85,12 @@ Trace 记录 stage、duration、status、retry、policy_version、model/provider
 - [Prometheus metrics](https://docs.openclaw.ai/gateway/prometheus)：Gateway 可暴露运行指标用于容量与告警。
 - [Restart recovery](https://docs.openclaw.ai/gateway/restart-recovery)：重启恢复行为需要结合 Task/Session 与外部副作用对账。
 - [Secrets management](https://docs.openclaw.ai/gateway/secrets)：secret runtime snapshot、引用解析和轮换不应退化为 Workspace 明文。
+
+## 2026.8.1 版本迭代校正补充
+
+升级 Runbook 增加 ReleaseVector、provider/plugin inventory、Session/Task/checkpoint、permission、worker placement 和客户端能力。Gateway 重启恢复必须在 IMS、动作账本和外部 postcondition 三方对账后解除写冻结；progress 恢复或 worker online 不能作为结束条件。
+
+在途事故默认 finish-old 或人工接管；需要跨版本 resume 时固定 checkpoint schema、tool policy 和 permission version。旧版本不能读取新状态时停止自动降级，使用 forward repair。详见 [[OC-AIINFRA-13-OpenClaw版本演进与项目回归]]。
 
 ## 相关导航
 

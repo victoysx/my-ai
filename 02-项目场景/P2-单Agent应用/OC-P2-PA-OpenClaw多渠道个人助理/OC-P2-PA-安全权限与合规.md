@@ -12,7 +12,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 tags: [project/p2, security, permissions, compliance]
 ---
 
@@ -105,6 +105,12 @@ Workspace/persona/Skill/Standing Order 是指令或持久 guidance，不是安�
 ## 官方依据
 
 核验日期：2026-08-27。[Pairing](https://docs.openclaw.ai/pairing) 核验 DM 准入；[Slack](https://docs.openclaw.ai/channels/slack) 核验 allowlist 使用稳定 user/team ID；[Configuration — tools and custom providers](https://docs.openclaw.ai/gateway/config-tools) 核验 MCP 与 sandbox 的第二道 Tool gate；[Sandbox vs tool policy vs elevated](https://docs.openclaw.ai/gateway/sandbox-vs-tool-policy-vs-elevated) 核验控制叠加；[Exec approvals](https://docs.openclaw.ai/tools/exec-approvals) 核验 host-local stricter policy。token CAS/effect reservation 为项目控制。
+
+## 2026.8.1 版本迭代校正
+
+隐私负例覆盖私有 DM、启用 DM 隔离、group/channel、跨 Agent、跨设备和 cloud worker。Active Memory、Search、媒体和 progress 中任何跨作用域可见都触发阻断。Secret substitution 仅允许批准目的地，重定向、日志、模型上下文和普通工具参数不能获得原值。
+
+长期 Session 和媒体保留需要清晰的保留期、删除、导出和设备丢失处理。team role 或设备配对不是用户数据授权；每次外部动作仍按主体、目的、目标和 payload 重新判定。
 
 ## 相关导航
 

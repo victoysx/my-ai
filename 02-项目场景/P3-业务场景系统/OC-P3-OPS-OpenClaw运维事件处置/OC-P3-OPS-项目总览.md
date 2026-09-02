@@ -14,7 +14,7 @@ domains:
   - K17-业务架构与行业应用
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 ---
 
 # OpenClaw 运维事件处置项目总览
@@ -87,6 +87,14 @@ Channel/Account/Peer/Binding 只解决 OpenClaw 入站路由，不等价于企�
 - [Sandboxing](https://docs.openclaw.ai/gateway/sandboxing)：Sandbox 只约束工具执行，Gateway 仍在宿主机且该能力不是完美安全边界。
 - [Background tasks](https://docs.openclaw.ai/automation/tasks)：后台工作有独立任务状态，执行状态与投递状态需分开理解。
 - [Sub-agents](https://docs.openclaw.ai/tools/subagents)：子 Agent 独立 Session、后台 Task 与并发限制可用于有界并行。
+
+## 2026.8.1 版本迭代校正
+
+运维事件处置场景新增持久 progress/subagent 活动、结构化人工问题、exact-operation recurring permission、masked credential 和 remote/cloud worker。它们提升协作和恢复能力，也可能把“进度可见”“审批已给”“worker 已恢复”误当成生产变更成功。
+
+项目继续以 IMS/目标系统作为事故和变更事实源；OpenClaw Session、Task、progress 与 Channel 只承担协作投影。所有写动作绑定 incident version、proposal、payload digest、permission、idempotency key 和 postcondition。
+
+版本事实见 [[OC-00-版本来源与事实边界]]，统一回归见 [[OC-AIINFRA-13-OpenClaw版本演进与项目回归]]。
 
 ## 相关导航
 

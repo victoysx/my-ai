@@ -13,7 +13,7 @@ domains:
   - K17-业务架构与行业应用
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 ---
 
 # OpenClaw 运维事件处置业务流程与需求指标
@@ -89,6 +89,12 @@ Webhook 重复不重复建事故；关联算法误合并时可拆分并保留 li
 - [Agent bindings](https://docs.openclaw.ai/concepts/agent-bindings)：入站事实决定 Agent 路由，不替代企业目标/环境确认。
 - [Background tasks](https://docs.openclaw.ai/automation/tasks)：后台执行有独立状态，执行和投递终态不能混为一谈。
 - [Gateway health](https://docs.openclaw.ai/gateway/health)：Gateway 健康只能作为局部运行证据。
+
+## 2026.8.1 版本迭代校正
+
+人工交接支持结构化问题，但按钮、自由文本和 Skip 必须进入 IMS decision record；聊天卡片不能成为唯一审批凭据。Recurring permission 仅适合已批准的精确、低风险重复操作，事故对象、环境、命令、参数或版本变化即重新审批。
+
+新指标分开度量诊断建议、人工决策、工具执行、后置条件、最终交付和 progress 新鲜度。subagent 活动减少黑箱感，但不计入成功任务分母，除非父事故已接收结果并完成业务验证。
 
 ## 相关导航
 

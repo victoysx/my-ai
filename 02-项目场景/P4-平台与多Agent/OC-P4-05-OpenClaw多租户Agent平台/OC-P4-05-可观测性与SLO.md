@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-28
+updated: 2026-08-31
 ---
 
 # OpenClaw 多租户平台可观测性与 SLO
@@ -136,6 +136,12 @@ Observability backend 是高价值跨租户数据面；不能仅凭 dashboard fi
 - [Model failover（OpenClaw 官方文档）](https://docs.openclaw.ai/concepts/model-failover)：核验模型逐尝试观测面。
 
 易变性说明：诊断事件与 exporter 字段可能变化；平台 adapter 保留 `source_schema_version`，不声称内部字段与本页 schema 一一等价。
+
+## 2026.8.1 版本迭代校正
+
+观测维度增加 release、tenant/cell、agentId、session placement、worker identity、provider/plugin package、model selection source、permission version、progress projection 和 delivery。高基数字段进入 Trace/Log，不直接作为无界 Metric label。
+
+SLO 分离 Gateway/RPC、Task/worker、model/tool、external effect、audit 和 Channel；restart-safe、progress visible 或 worker online 都不能单独计为业务恢复。跨 tenant Search/Memory、secret escape 和未经批准副作用是安全 hard fail，不纳入普通错误预算抵扣。
 
 ## 相关导航
 

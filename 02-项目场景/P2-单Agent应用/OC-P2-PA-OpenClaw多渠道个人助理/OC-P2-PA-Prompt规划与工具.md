@@ -13,7 +13,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 tags: [project/p2, prompt, tools, authorization]
 ---
 
@@ -159,6 +159,12 @@ MCP registration → runtime catalog 可见性 → Agent exact-name allow/deny �
 ## 官方依据
 
 核验日期：2026-08-27。[Capabilities overview](https://docs.openclaw.ai/tools) 核验 Tool/Skill/Plugin 边界与可见性；[Configuration — tools and custom providers](https://docs.openclaw.ai/gateway/config-tools) 核验 MCP 生成名、Agent policy 与 sandbox 额外 gate；[Sandbox vs tool policy vs elevated](https://docs.openclaw.ai/gateway/sandbox-vs-tool-policy-vs-elevated) 核验门的叠加顺序；[Exec approvals](https://docs.openclaw.ai/tools/exec-approvals) 核验 host policy 只能收紧。业务 Tool schema、confirmation token 和 CAS/effect reservation 为项目设计。
+
+## 2026.8.1 版本迭代校正
+
+Prompt 必须显式告诉模型：Search 命中不是当前事实，Memory excerpt 需要时间与来源，Skip 不是同意，masked credential 不得要求用户再次粘贴明文。Tool planning 在执行前生成规范化 operation、target、payload digest 和 permission version。
+
+Recurring permission 只覆盖完全相同的低风险操作；日程、收件人、金额、文件、网络目的地或 job 变化后重新审批。官方插件变为按需安装后，工具缺失应返回能力恢复建议，不让模型编造成功或改用未经批准的替代工具。
 
 ## 相关导航
 

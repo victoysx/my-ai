@@ -12,7 +12,7 @@ domains:
   - K09-规划推理与执行控制
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 tags: [project/p2, architecture, state-machine, control-flow]
 ---
 
@@ -115,6 +115,12 @@ Agent workspace 和 session store 的分开是数据隔离的一部分，不代�
 ## 官方依据
 
 核验日期：2026-08-27。[Channel routing](https://docs.openclaw.ai/channels/channel-routing) 核验确定性路由和 per-agent session store；[Agent bindings](https://docs.openclaw.ai/concepts/agent-bindings) 核验 binding match/优先级/准入边界；[Session management](https://docs.openclaw.ai/session) 核验 dm/group scope；[Background tasks](https://docs.openclaw.ai/automation/tasks) 核验 Task 是活动账本而非调度器。AssistantRun、lease 和 effect ledger 是项目设计。
+
+## 2026.8.1 版本迭代校正
+
+控制流更新为：`Channel input → visible-session search/memory assembly → structured clarification → model/tool decision → exact-operation permission → sandbox/external effect → progress projection → final delivery`。每一步保存主体、Session、policy、版本和结果状态。
+
+progress card、subagent activity 和 widget 是用户投影；权威状态仍来自 Task/turn、动作回执和业务系统。remote/cloud Session 仅在明确 placement policy 下使用，workspace handoff 与本机 Session owner 必须唯一，避免个人数据复制到未批准执行位置。
 
 ## 相关导航
 

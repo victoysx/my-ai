@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 ---
 
 # OpenClaw 运维事件处置安全权限与合规
@@ -83,6 +83,12 @@ Sandbox 不是完美安全边界，Gateway 和原生 Plugin 在宿主信任域�
 - [Sandbox vs tool policy vs elevated](https://docs.openclaw.ai/gateway/sandbox-vs-tool-policy-vs-elevated)：三类控制不可互相替代。
 - [Exec approvals](https://docs.openclaw.ai/tools/exec-approvals)：批准绑定 argv/cwd/env 等上下文，但不是 per-user 授权或只读文件策略。
 - [Secrets management](https://docs.openclaw.ai/gateway/secrets)：SecretRef/运行时快照优于把凭据写入 Workspace 或配置示例。
+
+## 2026.8.1 版本迭代校正
+
+安全门增加 credential destination、recurring permission drift、remote worker trust 和 widget action origin。事故凭据只在批准的 executor/目标替换；重定向、子进程环境、崩溃转储和诊断 bundle 需要独立去敏。
+
+同一 permission 不能跨 incident、tenant、environment 或 proposal version 复用。operator/team role 不是生产系统权限，真正授权仍由 IAM、IMS、审批和 executor 共同判定。任何审计缺口或 unknown side effect 保持写冻结。
 
 ## 相关导航
 

@@ -12,7 +12,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 tags: [project/p2, performance, cost, capacity]
 ---
 
@@ -119,6 +119,12 @@ type CostEntry = {
 ## 官方依据
 
 核验日期：2026-08-27。[Retry policy](https://docs.openclaw.ai/concepts/retry) 核验 Channel 短重试的边界；[Model providers](https://docs.openclaw.ai/concepts/model-providers) 与 [Configuration — agents](https://docs.openclaw.ai/gateway/config-agents) 核验 primary/fallback 配置面；[Health checks](https://docs.openclaw.ai/health) 核验 active/waiting/queued session 和内存/事件循环压力信号。上界公式、成本账本与降级顺序为项目设计。
+
+## 2026.8.1 版本迭代校正
+
+顶层前台并发默认可按 CPU 扩到 8～16，必须重新测 provider 限流、工具并发、Channel delivery、取消传播和单位成功任务成本。Conversation Search、长期 Session、Active Memory、progress 与媒体分别增加索引/上下文 token、状态存储、传输和保留成本。
+
+remote/cloud worker 成本按 placement、预热、workspace transfer 和空闲保留归属；不能只统计模型 token。容量门同时观察 queue age、P95/P99、429/fallback、媒体存储、Session 增长和最终交付，必要时显式降低并发。
 
 ## 相关导航
 

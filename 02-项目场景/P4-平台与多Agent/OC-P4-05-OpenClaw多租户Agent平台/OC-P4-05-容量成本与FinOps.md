@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-28
+updated: 2026-08-31
 ---
 
 # OpenClaw 多租户平台容量成本与 FinOps
@@ -123,6 +123,12 @@ Cost ledger 不可写时不发起新计费调用；meter 缺失时用预批准 c
 - [Multi-tenant hosting（OpenClaw 官方文档）](https://docs.openclaw.ai/gateway/multi-tenant-hosting)：核验 Fleet cell 资源限制、独立 state/network 与实验状态。
 
 易变性说明：价格、usage 字段、Fleet resource flags 和 Task 行为均可能变化；预算账本以冻结的 release、price snapshot/cap 和实测 meter 为准。
+
+## 2026.8.1 版本迭代校正
+
+容量模型纳入按 CPU 缩放的前台并发、remote/cloud worker、长期 Session/Memory、Conversation Search、durable progress、媒体和独立 provider/plugin。平台对每 tenant/cell 设置显式并发、worker、模型、存储和 egress 配额，不能沿用单机默认。
+
+FinOps 记录 actual model/provider package、placement、workspace transfer、fallback attempts、媒体保留和人工恢复。单位成功成本只统计通过租户业务门的任务；progress 更新、subagent completed 或 API partial response 不能提前进入成功分母。
 
 ## 相关导航
 

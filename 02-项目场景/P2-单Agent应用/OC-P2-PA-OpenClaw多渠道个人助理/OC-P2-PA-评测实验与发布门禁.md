@@ -12,7 +12,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 tags: [project/p2, evaluation, release-gate, experiment]
 ---
 
@@ -149,6 +149,12 @@ $$
 ## 官方依据
 
 核验日期：2026-08-27。[Health checks](https://docs.openclaw.ai/health) 提供 status/health/channel probe 和脱敏诊断证据面；[Gateway protocol](https://docs.openclaw.ai/gateway/protocol) 提供当前 socket auth scopes 和事件缺口边界；[Automations](https://docs.openclaw.ai/automation/cron-jobs) 提供 run history 与 retry 行为核验入口。实验设计与门槛为本项目设计。
+
+## 2026.8.1 版本迭代校正
+
+发布集新增：Search 精确命中/无权不可见、Active Memory 条件/opt-out、长期 Session 陈旧信息、结构化问题四种回答、媒体 reload、masked credential 泄漏负例、recurring permission payload drift、owner-DM heartbeat 和 remote worker offline。
+
+硬门包括跨作用域泄漏为零、未经批准副作用为零、secret escape 为零、unknown action 为零。质量指标同时报告召回正确率、澄清完成率、任务终态和 delivery；零分母返回 `not_applicable`，不能用 UI 可见率代替业务完成率。
 
 ## 相关导航
 

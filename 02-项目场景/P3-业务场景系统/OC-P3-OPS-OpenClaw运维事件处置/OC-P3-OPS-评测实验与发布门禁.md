@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 ---
 
 # OpenClaw 运维事件处置评测实验与发布门禁
@@ -75,6 +75,12 @@ Shadow/推荐阶段对同一冻结 case 配对比较；真实试点按服务或�
 - [Background tasks](https://docs.openclaw.ai/automation/tasks)：任务执行与结果交付状态分别纳入轨迹评分。
 - [Sub-agents](https://docs.openclaw.ai/tools/subagents)：child 有独立 token 使用和并发上限，需纳入成本和停止门槛。
 - [Prometheus metrics](https://docs.openclaw.ai/gateway/prometheus)：官方运行指标只能提供 OpenClaw 局部观测，业务结果仍由 IMS/目标系统判定。
+
+## 2026.8.1 版本迭代校正
+
+回归增加：progress reload、subagent failure notice、structured question 重复/Skip、permission payload drift、secret redirect、remote worker offline、Gateway restart、delivery interruption 和 provider package missing。
+
+通过要求 IMS/Task/effect/delivery 四账可关联，重复变更为零，unknown 为零或有明确 owner，secret escape 为零。beta 的 restart-safe turn、dead-worker terminalization 和工具审计仅作为候选门，不计入稳定版发布结论。
 
 ## 相关导航
 

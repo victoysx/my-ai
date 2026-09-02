@@ -14,7 +14,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 tags: [project/p2, openclaw, personal-assistant, multichannel]
 ---
 
@@ -112,6 +112,14 @@ RECEIVED → IDENTITY_RESOLVED → CONTEXT_READY → PLANNED → AWAITING_CONFIR
 - [Agent bindings](https://docs.openclaw.ai/concepts/agent-bindings)：Binding 的准入后路由边界、account/peer 匹配与会话归属。
 - [Session management](https://docs.openclaw.ai/session)：`dmScope`、`groupScope`、`identityLinks` 和 session-key 语义。
 - [Automation](https://docs.openclaw.ai/automation)：Automation、Heartbeat、Task、Hook、Standing Order 的职责区分。
+
+## 2026.8.1 版本迭代校正
+
+个人助理场景新增 Conversation Search、条件式 Active Memory、结构化问题、widget/dashboard、音视频保留、masked credential request、exact-operation recurring permission 和 owner-DM heartbeat。新版能力改善连续性和交互，但也扩大隐私、长期上下文、后台动作和授权复用风险。
+
+本项目把稳定版能力分为默认启用条件、显式选择和外部依赖三类；每项都需要用户范围、数据用途、撤销/删除、失败降级和端到端证据。Search/Memory 不等于企业知识库，widget 可见不等于动作成功。详见 [[OC-00-版本来源与事实边界]]。
+
+统一回归见 [[OC-AIINFRA-13-OpenClaw版本演进与项目回归]]。
 
 ## 相关导航
 

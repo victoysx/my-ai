@@ -12,7 +12,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-08-31
 tags: [project/p2, deployment, operations, observability]
 ---
 
@@ -121,6 +121,12 @@ Dashboard 是投影，不是权威状态。告警带 run/effect/ref 和可执行
 ## 官方依据
 
 核验日期：2026-08-27。[openclaw status](https://docs.openclaw.ai/cli/status) 核验 `--all` 是完整只读诊断、`--deep` 运行 live probes；[Health checks](https://docs.openclaw.ai/health) 核验 health/channel probe 与 diagnostics redaction；[Configuration — tools and custom providers](https://docs.openclaw.ai/gateway/config-tools) 核验 MCP/sandbox Tool gate；[Slack](https://docs.openclaw.ai/channels/slack) 核验 stable user/team allowlist；[Automations](https://docs.openclaw.ai/automation/cron-jobs) 核验 job/run history/restart recovery。
+
+## 2026.8.1 版本迭代校正
+
+部署清单增加 provider/plugin package、客户端 rich-output/media 兼容、remote worker placement、Session reset/effective Memory policy、Automation permission 和 owner-DM 解析。升级前保存 state 与 workspace 两类快照，后者不能代替 Session/Task/auth 状态。
+
+观测分离 Gateway、Session/Task、model/tool、external effect、media 和 Channel delivery。出现新版回归时先关闭新增默认或能力，再对账在途动作；旧版本不能读取新状态时采用 forward repair 或已验证快照，不直接覆盖。统一回归见 [[OC-AIINFRA-13-OpenClaw版本演进与项目回归]]。
 
 ## 相关导航
 
