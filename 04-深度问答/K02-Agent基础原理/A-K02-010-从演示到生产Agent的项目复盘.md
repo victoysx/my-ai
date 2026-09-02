@@ -75,13 +75,24 @@ updated: 2026-09-02
 把复盘材料组织成三个相互引用的工件：
 
 1. **事实时间线**记录 `release/traffic/policy/data/tool/human/incident` 事件、来源和版本，把事实与解释分栏。每次工具调用关联候选、策略决定、批准、`action_id`、外部终态和恢复事件。
-2. **指标与暴露清单**冻结 `population/exposure/comparison/outcome/window/analysis_version`。至少联合报告任务质量 (Q)、严重错误 (S)、人工分钟 (H)、接管有效性 (T)、端到端成本 (C) 与可追溯性 (R)。每个公式、分母、缺失处理和数据版本都可复算。
-3. **自治证据账本**比较当前授权 (G_c) 与候选授权 (G_n)，只审查 Δ(G=G_n-G_c)。能力、运行、治理证据是合取门：
+2. **指标与暴露清单**冻结 `population/exposure/comparison/outcome/window/analysis_version`。共同分母集合 `E_W` 是统计窗口 `W` 内满足预登记输入条件、实际路由到目标 release manifest 的 eligible 自动任务；不能只选已完成、被采纳或有日志的任务。六项指标采用以下可复算口径：
 
+| 指标 | numerator / eligible denominator 或样本 | 窗口、缺失与零分母 | 版本与分层 |
+|---|---|---|---|
+| `Q` 任务质量 | `N_outcome_met/N_eligible_auto`；分子是外部结果满足预登记 outcome contract 的任务数，分母是 `|E_W|`。 | 外部终态缺失或 `unknown` 仍在分母、不得计入成功，并另报 `unknown_outcome_rate`；分母为 0 时 `Q=undefined`。 | 绑定模型、Prompt、知识、工具、策略和预言机版本；按任务难度、风险、人群和渠道分层。 |
+| `S` 严重错误率 | `N_tasks_with_severe_error/N_eligible_auto`；每个任务只计一次是否命中预登记严重错误分类，事件总数另报。 | Trace 或外部结果缺失不能默认为无严重错误：保留在分母、记为 `unknown_severity` 并单报覆盖率；分母为 0 时 `S=undefined`。 | 严重度 taxonomy 和判定者版本固定；按动作风险、工具、租户、人群和 release 分层。 |
+| `H` 人工负担 | 非比例样本 `hᵢ`：每个 eligible 任务的实际人工活跃分钟；只有 Trace 证明无人介入时才记 0。报告 `Σhᵢ`、每任务均值、p50/p95、升级任务分布和队列等待，不能只报均值。 | 计时缺失记 `unknown`，不填 0；同时报告 `N_human_time_observed/N_eligible_auto` 覆盖率。`|E_W|=0` 时统计量为 `undefined`。 | 绑定排班、角色和计时口径；按班次、技能、任务风险、升级原因和 release 分层。 |
+| `T` 接管有效性 | `N_takeovers_contract_met/N_eligible_escalations`；分子要求冻结、确认、控制转移、缓解/对账和终态验证都满足预登记接管合同，分母是窗口内所有需要人工接管的 eligible 升级任务。 | 任一阶段缺失或 `unknown` 留在分母且不进分子；分母为 0 时 `T=undefined`，不能解释为 100%。 | 绑定升级规则、SLA/接管合同和角色版本；按触发类型、严重度、目标角色、班次和 release 分层。 |
+| `C` 端到端成本 | 非比例资源样本 `cᵢ=(货币, model_tokens, tool_calls, infra_time, human_minutes)`；按维度报告总量和每 eligible 任务分布。若另报单位成功结果成本，分母固定为 `N_outcome_met`。 | 缺失价格或用量记 `unknown` 并报覆盖率，不填 0；不同单位不直接求和。`N_outcome_met=0` 时单位结果成本为 `undefined`。货币折算必须绑定价格表和人工分摊版本，否则标 `calibration_required`。 | 绑定供应商价格、模型、工具、基础设施、币种和分摊版本；按任务、租户、风险与 release 分层。 |
+| `R` 可追溯率 | `N_reconstructable_critical_chains/N_required_critical_chains`；分母是审计策略要求记录的关键候选/批准/派发/工具/外部终态链，分子是字段完整、版本可解析且能关联权威终态的链。 | 缺事件、断链或 `unknown` 在分母中且不进分子；分母为 0 时 `R=undefined`。审计时限若无实测门槛标 `calibration_required`。 | 绑定审计策略和事件 Schema；按动作风险、工具、租户、策略和 release 分层。 |
 
-(promote(ΔG)=capability\_pass \land operational\_pass \land governance\_pass)。
+所有目标门槛、切片权重、综合评分权重和缺失覆盖门槛都必须在看结果前登记；没有真实基线、风险决定和样本校准时统一标 `calibration_required`，不生成一个“行业默认值”。
 
-人工兜底容量也必须是上线约束。若任务到达率为 λ、升级比例为 (p_e)，则进入人工队列的速率为 λ(p_e)；它必须在班次、技能、响应 SLA 和安全利用率下低于可用处理能力。阈值由真实排班和风险决定，本页不生成数值。容量越界时应收紧自动入口、降级或排队，而不是让 Agent 为了降队列而绕过升级。
+3. **自治证据账本**比较当前授权 `G_c` 与候选授权 `G_n`，只审查 `ΔG=G_n−G_c`。能力、运行、治理证据是合取门：`promote(ΔG)=capability_pass ∧ operational_pass ∧ governance_pass`。
+
+人工兜底容量使用维度一致的估计。对固定窗口 `W`，定义任务到达率 `λ=N_eligible_auto/T_wall`（任务/墙钟时间）；定义升级比例 `p_e=N_tasks_with_at_least_one_escalation/N_eligible_auto`；定义每个升级任务的人工服务时长 `h_e=Σ active_human_time/N_escalated_tasks`（人工时间/升级任务，包含该任务全部升级事件的活跃处理时间，不含队列等待）。于是 `L_human=λ×p_e×h_e`，单位是“人工时间/墙钟时间”，可与同一技能和班次下实测的有效供给 `M_eff=Σ available_qualified_human_time/T_wall` 比较。
+
+当 `T_wall>0` 且 `N_eligible_auto=0` 时 `λ=0`、`p_e=undefined`；`T_wall=0` 时 `λ=undefined`。当升级任务数为 0 时 `h_e=undefined`，只能报告该窗口观测升级工作量为 0，不能据此证明扩量容量充分。路由日志或人工计时缺失时容量估计为 `unknown`，不得把缺失当 0。应按峰值窗口、班次、技能、严重度和 release 分层，不能只用全日平均到达率掩盖突发队列。若要加入安全利用率、缓冲系数、目标等待时间或扩量阈值，必须由真实排班与队列数据校准；否则标 `calibration_required`。容量越界时应收紧入口、降级或排队，而不是让 Agent 为了降队列而绕过升级。
 
 ## 真实工程案例
 
