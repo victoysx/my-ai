@@ -13,7 +13,7 @@ roles:
   - 评测
   - 算法
   - 应用开发
-status: draft
+status: reviewed
 aliases:
   - LLM Judge如何校准偏差与漂移
   - 模型裁判的版本和人工锚点
@@ -173,6 +173,7 @@ pairwise 校准对每个 eligible pair 保存 `J(A,B)` 与 `J(B,A)`。将第二�
 - [[K13-C08-章节导读|LLM-as-a-Judge]]：rubric、盲化、位置/风格/自偏好、校准与漂移。
 - [[K13-C09-章节导读|人工评审]]：评审资格、盲法、负担、分歧与仲裁。
 - [[P1-09-测试与评测]]：稳定项目设计页；只作为 golden runs、Judge 校准和发布 gate 的测试材料，不外推为生产效果。
+- [[高频问答]]：本题的快速口述与跨层导航入口。
 
 ## 参考资料
 

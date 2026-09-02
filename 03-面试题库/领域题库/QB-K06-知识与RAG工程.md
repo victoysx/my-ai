@@ -624,7 +624,7 @@ frequency: B
 competencies: [分析, 诊断, 优化, 决策]
 lifecycle: 测试
 project_level: P2
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K06-012
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0040, SRC-INTERVIEW-0041, SRC-INTERVIEW-0043, SRC-INTERVIEW-0044, SRC-INTERVIEW-0047, SRC-INTERVIEW-0048]
@@ -659,7 +659,7 @@ source_ids: [SRC-INTERVIEW-0040, SRC-INTERVIEW-0041, SRC-INTERVIEW-0043, SRC-INT
 
 ### 关联知识与项目
 
-关联 [[K06-领域地图]] 与 [[P2-项目地图]]。
+关联 [[K06-C14-章节导读|检索与端到端评测]]、[[A-K06-012-召回高但答案差的端到端误差归因|已复核深度答案]]、[[高频问答]]、[[P2-KA-故障复盘与面试表达|企业知识助手故障复盘]] 与 [[P2-项目地图]]。
 
 ### 来源证据
 

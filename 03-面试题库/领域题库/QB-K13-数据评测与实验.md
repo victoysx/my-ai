@@ -246,7 +246,7 @@ frequency: B
 competencies: [分析, 设计, 实现, 诊断]
 lifecycle: 测试
 project_level: P2
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K13-005
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0040, SRC-INTERVIEW-0043, SRC-INTERVIEW-0044, SRC-INTERVIEW-0056]
@@ -281,7 +281,7 @@ Judge 给同厂模型更高分，长答案更占优；换 Judge 版本后历史�
 
 ### 关联知识与项目
 
-关联 [[K13-领域地图]] 与 [[P2-项目地图]]。
+关联 [[K13-C08-章节导读|LLM-as-a-Judge]]、[[A-K13-005-LLM-as-a-Judge偏差校准与漂移|已复核深度答案]]、[[高频问答]]、[[P1-09-测试与评测|Agent 评测平台测试与评测]] 与 [[P1-项目地图]]。
 
 ### 来源证据
 

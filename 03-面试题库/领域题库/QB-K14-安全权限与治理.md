@@ -84,7 +84,7 @@ frequency: B
 competencies: [分析, 设计, 实现, 诊断]
 lifecycle: 运行
 project_level: P2
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K14-002
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0043, SRC-INTERVIEW-0044, SRC-INTERVIEW-0045, SRC-INTERVIEW-0059]
@@ -119,7 +119,7 @@ source_ids: [SRC-INTERVIEW-0043, SRC-INTERVIEW-0044, SRC-INTERVIEW-0045, SRC-INT
 
 ### 关联知识与项目
 
-关联 [[K14-领域地图]] 与 [[P2-项目地图]]。
+关联 [[K14-C02-章节导读|Prompt Injection]]、[[K14-C03-章节导读|间接注入和检索污染]]、[[A-K14-002-直接与间接Prompt-Injection副作用防护|已复核深度答案]]、[[高频问答]]、[[P3-CS-安全权限与合规|智能客服安全案例]] 与 [[P3-项目地图]]。
 
 ### 来源证据
 
