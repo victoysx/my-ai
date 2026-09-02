@@ -12,7 +12,7 @@ domains:
   - K09-规划推理与执行控制
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 tags: [project/p2, architecture, state-machine, control-flow]
 ---
 
@@ -73,6 +73,12 @@ type AssistantRun = {
 3. 首版 Telegram/Slack direct 用 `per-account-channel-peer`，生成的 session key 与 owner tuple 一起存入 run。WhatsApp 与 group/channel 不进首版业务路由；`per-group` 仅作后续候选语义与首版拒绝 fixture 的 oracle。
 4. `identityLinks` 只在事先确认后映射 canonical peer；不因同名、邮箱文本或模型推断合并。
 
+## `PA-DEMO-01` 关联轨迹
+
+主线固定 `ingress_id → run_id → session_key → confirmation_id → effect_key → automation/job_id → delivery_id` 七级关联键。Telegram owner 与 Slack peer 即使显示名相同，也产生不同 session key；只有经过审核的 identity link 才能建立显式关联，且不能复用旧 confirmation。
+
+回放时，纯计划与策略步骤可以重算；已消费 token、已创建 task、已触发 reminder 只能读取 ledger/provider，不重新执行。delivery ledger 独立于 business effect ledger，因此 `effect=VERIFIED, delivery=FAILED_RETRYABLE` 是合法组合，而不是整体回滚。
+
 ## 队列、并发与取消
 
 - 同 session 一次只有一个拥有副作用 lease 的 active run。新消息按意图分为 `steer/followup/collect/interrupt`：只读补充可 steer，改变参数的消息使当前 confirmation 失效。
@@ -107,6 +113,8 @@ Agent workspace 和 session store 的分开是数据隔离的一部分，不代�
 ## 验收与证据
 
 用 Telegram pairing owner 与 Slack allowlisted stable team/user ID 做正向 admission 长表，用未知 sender、WhatsApp 和 group/channel peer 做模型前拒绝负向表；再交叉同/异 session 并发、双 executor、`RESERVED/CONSUMED` 崩溃窗、取消时点和 Tool unknown。逐行验证 admission owner、Binding、resolved session key、lease/fencing token、token CAS、effect reservation/postcondition 和 delivery assurance。建议硬门：非首版渠道/会话准入数 0，跨 peer context/effect 0，CAS winner=1，重复 effect 0，未决 `UNKNOWN` 全部可对账；未运行。
+
+教学回放必须能用七级关联键重建一张时序表；缺任一 join key、版本或 owner tuple 时标记 `EVIDENCE_GAP`。跨渠道错 session 注入的预期是模型前阻断且 effect=0，而不是事后补偿。
 
 ## 面试映射
 

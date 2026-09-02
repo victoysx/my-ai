@@ -16,7 +16,7 @@ tags:
   - project/p3
   - customer-service/data
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 智能客服 Agent 数据与知识工程
@@ -35,6 +35,12 @@ updated: 2026-08-26
 
 会话摘要和长期偏好只能作为便利上下文，不能覆盖上述权威源。比如历史摘要写“订单已发货”，回答当前状态前仍必须查询 OMS；客户在对话中声称“已完成身份验证”也不改变 IAM 等级。
 
+## 固定数据夹具与权威边界
+
+`CS-REFUND-01` 冻结 `customer-01/order-1001/refund-policy-v3/approval-rule-500/ticket-01`，另含已过期 `refund-policy-v2` 和一个不属于该客户的订单作负例。OMS 拥有订单，政策库拥有资格规则，审批系统拥有批准事实，退款服务拥有资金状态，工单系统拥有交接记录；会话摘要与模型记忆均不是事实源。
+
+每个对象保存版本、有效期、owner、读取决策和内容哈希。重建顺序为 seed OMS → 发布 v3/撤销 v2 → 建审批规则 → 清空 refund/ticket ledger → 运行 owner/非 owner 探针。清理时删除合成退款、审批、工单和会话投影，但保留脱敏 manifest 与断言。
+
 ## 政策知识生命周期
 
 政策文档摄取时保留标题层级、条款号、地区、产品、渠道、语言、`effective_from/to`、发布审批人与原文定位。索引单元同时携带 ACL 和 `policy_version`。检索顺序是租户/权限/有效期硬过滤，再做关键词与向量召回、重排和冲突检测；答案中的关键承诺必须引用具体条款与版本。
@@ -52,6 +58,8 @@ updated: 2026-08-26
 ## 验收与证据
 
 对每类数据执行契约和权限样本，验证字段最小化、来源版本、新鲜度和跨租户隔离；用过期、冲突、跨地区三组政策查询确认系统拒绝确定性承诺。数据目录、血缘/ACL 报告、索引版本差异、引用回查与删除演练记录构成本页验收证据。
+
+证据索引至少包含 `source-manifest.yaml、policy-hashes.json、business-events.jsonl、authz-decisions.jsonl、cleanup-result.json`；缺任何权威版本时，样本状态为 `EVIDENCE_GAP`，不能让模型补齐。
 
 ## 关联知识与题卡
 

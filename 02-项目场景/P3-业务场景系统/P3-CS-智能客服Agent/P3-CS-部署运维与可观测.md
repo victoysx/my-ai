@@ -16,7 +16,7 @@ tags:
   - project/p3
   - customer-service/operations
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 智能客服 Agent 部署运维与可观测
@@ -51,6 +51,12 @@ updated: 2026-08-26
 | 模型延迟/错误率升高 | 受限回退或建议模式 | SLI 稳定且质量抽检通过 |
 | 人工队列饱和 | 限流/回呼/缩小试点 | 队列年龄与占用恢复 |
 
+## 首次运维回放
+
+用 `CS-REFUND-01` 运行正常批准后，依次注入身份降级、重复/迟到回调、refund timeout-unknown、工单部分失败、客户回复失败和人工队列拥塞。观察点固定为 `case_id`、policy/state version、approval、effect reservation、provider readback、ticket outbox 与 response delivery。
+
+每个演练结束先对账未决退款，再关闭故障开关、删除合成对象、清空临时队列并运行 owner/非 owner canary；不能把“服务重启成功”当恢复完成。cleanup 未完成时保持 L3 关闭。
+
 ## 备份、恢复与演练
 
 会话任务、审批、工单引用和审计按各自 RPO/RTO 建议值设计；权威订单/退款不从 Agent 状态恢复。恢复后先重建幂等/去重状态和未决动作清单，再消费事件；对 `unknown` 写结果逐笔向权威源核验。每季度或变更前演练模型供应商故障、知识索引回滚、事件重复、跨区恢复和人工全接管。
@@ -58,6 +64,8 @@ updated: 2026-08-26
 ## 验收与证据
 
 在预生产执行组合版本灰度/回滚、L2/L3 kill switch、Trace 跨服务关联、日志秘密扫描、重复事件恢复和依赖故障 Runbook。发布记录、版本矩阵、仪表盘截图/导出、告警时间线、恢复对账和演练签收构成本页验收证据。
+
+演练证据按 E0 manifest、E1 状态断言、E2 trace/ledger/outbox、E3 试点事实分层；合成环境不生成 E3。告警时间线必须能说明“退款已成功但工单/回复失败”，而非把部分故障聚合成模糊 500。
 
 ## 关联知识与题卡
 

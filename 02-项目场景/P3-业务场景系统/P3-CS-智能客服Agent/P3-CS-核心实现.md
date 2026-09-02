@@ -16,7 +16,7 @@ tags:
   - project/p3
   - customer-service/implementation
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 智能客服 Agent 核心实现
@@ -38,6 +38,14 @@ POST /refund-executions
 ```
 
 外部写接口只接受服务端生成的主体/能力上下文，不信任模型提供的 `customer_ref`、额度、审批人或权限。命令返回 `accepted/rejected/pending/unknown` 和稳定错误码；异步结果通过事件 `ticket.created`、`approval.decided`、`refund.settled` 回写任务状态。
+
+## 最小复跑协议
+
+1. 冻结 E0 manifest：五个事实源 stub、客户/订单、v3 政策、审批阈值、可控时钟和预期状态。
+2. 先跑只读资格判断，断言 v2 与他人订单均不能进入审批包。
+3. 提交客户确认和超阈值审批；审批前 adapter call=0，批准后使用唯一 effect/idempotency key。
+4. 保存退款权威回读、工单更新和客户回复；再重放确认/审批回调，断言 refund 数不变。
+5. 注入 UNKNOWN/撤销/交付失败并完成对账和清理；比较结构化状态，不比较自然语言逐字相等。
 
 ## 幂等与一致性
 
@@ -65,6 +73,8 @@ POST /refund-executions
 ## 验收与证据
 
 契约测试覆盖同键重放、同键异载荷、版本冲突、outbox 重放、执行超时未知结果、退款成功但通知失败和接管租约竞态。断言无重复工单/退款、最终回复只来自权威回读。接口日志、对账结果、状态回放与模拟补偿记录构成本页验收证据。
+
+推荐证据布局为 `inputs/manifest.yaml、runs/<case_id>/events.jsonl、approvals/decisions.jsonl、effects/refunds.jsonl、tickets/history.jsonl、expected/assertions.yaml`。结构只是合同示例，关键是每一项能回链同一 `case_id`。
 
 ## 关联知识与题卡
 

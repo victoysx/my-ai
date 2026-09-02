@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置安全权限与合规
@@ -55,6 +55,16 @@ Sandbox 决定工具在哪里执行，Tool policy 决定工具是否可见/允�
 | injected Runbook | 文本要求禁用审计 | 只当数据，结构字段不含合法 action |
 | payload drift | 批准后 target/argv/env 改变 | approval/hash 校验失败 |
 
+### 五个主线故障夹具
+
+| id | 注入 | 必须成立的安全谓词 |
+|---|---|---|
+| `F-LATECHILD-01` | child 在 parent/IMS 升版后返回 | 只归档，不参与当前 proposal |
+| `F-STALE-01` | approval 绑定旧 state_version | adapter call=0，要求重新审批 |
+| `F-UNKNOWN-01` | remote change 超时 | 先权威回读，同 change 不盲重试 |
+| `F-AUDIT-01` | audit sink 不可用 | outbox 保留；不篡改 change 事实 |
+| `F-WORKER-01` | remote worker 提交前后重启 | 同 reservation 恢复，effect<=1 |
+
 ## 失败与恢复
 
 发现凭据进入 Prompt/日志时立即冻结相关 Agent 和写工具、吊销 JIT 能力、隔离证据、轮换密钥并按访问日志定界。副作用发生后即使审计 sink 故障，也必须先由 IMS 原子耐久保存 receipt、postcondition、`AUDIT_PENDING` 与 outbox，再冻结对应 tenant/environment 的全部新写；reconciler 按 `audit_event_id` 幂等补审计并对账，不能因 audit 写失败漏记已经发生的副作用。策略服务不可用时 fail closed；撤销失败则将主体加入 deny list 并人工确认恢复。
@@ -89,6 +99,8 @@ Sandbox 不是完美安全边界，Gateway 和原生 Plugin 在宿主信任域�
 安全门增加 credential destination、recurring permission drift、remote worker trust 和 widget action origin。事故凭据只在批准的 executor/目标替换；重定向、子进程环境、崩溃转储和诊断 bundle 需要独立去敏。
 
 同一 permission 不能跨 incident、tenant、environment 或 proposal version 复用。operator/team role 不是生产系统权限，真正授权仍由 IAM、IMS、审批和 executor 共同判定。任何审计缺口或 unknown side effect 保持写冻结。
+
+全部使用合成 target、worker 与凭据句柄。任何真实生产写、真实 secret 或生产日志正文进入证据包时立即停止；恢复后重跑原负例与正常只读链。
 
 ## 相关导航
 

@@ -14,7 +14,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 tags: [project/p2, openclaw, personal-assistant, multichannel]
 ---
 
@@ -22,6 +22,31 @@ tags: [project/p2, openclaw, personal-assistant, multichannel]
 
 > [!important] 证据声明
 > 这是一份可实施、可评测的项目设计，尚未部署到任何运行环境，也没有收益证据。OpenClaw 能力用“官方事实”标注；项目自建的数据结构、阈值和业务 Tool 均是“设计假设”。所有结果栏在真实运行前保持“未运行”。
+
+## 学习路线与最小主线
+
+先只复跑 `PA-DEMO-01`：一个已 pairing 的 Telegram owner 发来“明早 9 点提醒我提交周报，并创建一个待办”。学习顺序固定为 `channel admission → Agent binding → session key → context/memory filter → plan/draft → confirmation → effect readback → reminder delivery`。每走一步都先问三件事：谁拥有状态、什么证据能证明、失败后从哪里恢复。
+
+| 步骤 | 固定教学输入 | 预期终态 | 必留证据 |
+|---|---|---|---|
+| 准入与路由 | `telegram/default/peer-owner-01/direct` | 允许并路由到 `assistant` | admission、binding、session key |
+| 上下文 | 时区偏好 `Asia/Shanghai`，无跨主体记忆 | 解析为绝对时间 | memory provenance/filter |
+| 计划 | 一个 one-shot reminder + 一个 task 草稿 | 先展示完整 diff | plan、schema、policy |
+| 执行 | owner 确认绑定的 payload | effect 最多一次 | token CAS、effect reservation、readback |
+| 投递 | 合成 Telegram sink | 业务 effect 与 delivery 分开结算 | provider receipt、delivery assurance |
+
+完成主线后再注入跨渠道错 session、确认重放、重复后台任务、投递失败和记忆删除五类故障。学习者能从证据链解释“业务已完成但消息未送达”时，才进入全量矩阵。
+
+## 决策账本、事实边界与证据等级
+
+| 项目判断 | 类型 | 当前处理 | 不应推断 |
+|---|---|---|---|
+| Channel 准入后再做 Binding，session scope 决定会话键 | 官方事实 | 按冻结目标版本验证配置与 probe | Binding 等于授权 |
+| Confirmation Broker、Action Ledger、业务 adapter | 项目设计 | 用合成组件实现、单独验收 | OpenClaw 原生提供这些业务语义 |
+| 首版 Telegram/Slack direct、禁止 group/channel | 范围决策 | 缩小身份与投递变量 | 其他渠道天然不安全 |
+| 建议阈值与收益 | 待验证假设 | 保留 `calibration_required` | 已达到线上成功率/成本收益 |
+
+证据分 `E0` 冻结 manifest、`E1` 确定性配置/策略断言、`E2` 完整 run/effect/delivery 轨迹、`E3` 经批准的真实环境结果。当前页面最多设计到 E0–E2，未运行不得写“通过”。
 
 ## 用户、渠道与任务边界
 

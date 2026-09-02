@@ -13,7 +13,7 @@ domains:
   - K18-云原生与DevOps
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置部署运维与可观测
@@ -43,6 +43,12 @@ Trace 记录 stage、duration、status、retry、policy_version、model/provider
 - Channel delivery failure 与执行状态分开；audit exporter lag、secret resolution failure 和策略拒绝率单列。
 
 告警采用多窗口错误预算，避免由事故风暴反过来制造通知风暴。Gateway health/ready 只证明相应进程与依赖探针范围，不证明端到端处置可用。
+
+## 首次运维回放
+
+先以只读模式跑 `OPS-INC-01`，证明 alert/IMS/evidence/proposal 可关联且所有 child write Tool 不可见；再在合成 target 启用批准变更，依次注入 late child、stale state、unknown change、audit sink 失败和 remote worker 重启。观察点固定为 IMS version、child deadline、approval claims、change reservation、target readback 与 outbox ack。
+
+每次演练后先从 IMS/target 对账，再恢复 OpenClaw Task/Session 投影；最后关闭故障开关、删除合成对象、撤销测试能力并做无残留 probe。cleanup 未完成时保持写能力关闭。
 
 ## 备份、恢复与六类 DR 演练
 
@@ -91,6 +97,8 @@ Trace 记录 stage、duration、status、retry、policy_version、model/provider
 升级 Runbook 增加 ReleaseVector、provider/plugin inventory、Session/Task/checkpoint、permission、worker placement 和客户端能力。Gateway 重启恢复必须在 IMS、动作账本和外部 postcondition 三方对账后解除写冻结；progress 恢复或 worker online 不能作为结束条件。
 
 在途事故默认 finish-old 或人工接管；需要跨版本 resume 时固定 checkpoint schema、tool policy 和 permission version。旧版本不能读取新状态时停止自动降级，使用 forward repair。详见 [[OC-AIINFRA-13-OpenClaw版本演进与项目回归]]。
+
+演练报告按 E0–E3 分层，合成环境 E3 为 `not_applicable`；`openclaw status`、Task 完成或 worker 在线只属于运行投影证据，不能代替目标变更成功。
 
 ## 相关导航
 

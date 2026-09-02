@@ -14,13 +14,30 @@ domains:
   - K17-业务架构与行业应用
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置项目总览
 
 > [!warning] 证据边界
 > 这是一个待接入、待演练、待发布的业务系统设计。OpenClaw 官方文档只支持 Gateway、Binding、Session、Tool、Sandbox、Automation、Task、Sub-agent 等产品对象的描述；本文的事故流程、权限合同、指标门槛和复盘均为平台设计或建议值，不代表系统已经上线，也不声称 MTTR、故障率或成本已经改善。
+
+## 学习路线与固定事故夹具
+
+`OPS-INC-01` 冻结一条合成告警：`api-prod` P95 突升，IMS 事故 `inc-demo-01@state_version=17`；两个只读 evidence specialist 分别查询指标与最近变更，Controller 合并证据并提出“重启 canary worker”的可逆变更，值班工程师批准后由受限执行器实施、目标系统回读，审计 outbox 最终投递。
+
+学习顺序为 `alert → IMS state/version → specialist evidence → hypothesis → proposal → human approval → change reservation → execution/readback → IMS update → audit outbox`。先跑正常链，再注入迟到 child、陈旧 state_version、change unknown、audit sink 失败和 remote worker 重启。
+
+## 事实边界、决策账本与证据等级
+
+| 判断 | 类型 | 采用 | 不采用 |
+|---|---|---|---|
+| Session/Task/progress 是协作投影 | OpenClaw 官方能力映射 | 用于关联和展示 | 当作事故/变更权威状态 |
+| IMS 与目标系统为 SoT | 项目架构决策 | 每次写入与回读绑定 state_version | 由 Controller 内存覆盖 |
+| specialist 只产证据 | 项目权限决策 | Controller 合并，人类审批写入 | child 直接拥有生产写权限 |
+| 建议门槛/收益 | 待验证假设 | 标 `calibration_required` | 当作已改善 MTTR/成本 |
+
+证据分 `E0` 冻结 manifest，`E1` 状态/权限断言，`E2` IMS/evidence/approval/change/outbox 全轨迹，`E3` 经批准的真实演练或生产事实。当前文档只设计 E0–E2。
 
 ## 业务目标、角色与 RACI
 

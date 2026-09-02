@@ -14,7 +14,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置核心实现
@@ -120,6 +120,14 @@ Webhook/Automation 入口由企业告警适配器拥有，下列结构存放在�
 ```
 
 适配器先验证签名/重放窗与 Schema，生成规范化 `alert_id`，再投递到已配置的 Channel/Account；Gateway 根据真实 Binding 选择 `incident-controller`。若目标 release 提供直接 webhook/automation agent target，则在版本化部署清单中保存实际 target schema 和解析结果，但仍要求同一项目合同做来源认证、去重、tenant 与失败隔离。Automation 只负责触发/投递，不拥有 incident 业务终态。
+
+## 只读最小复跑协议
+
+1. 冻结目标 OpenClaw 版本、脱敏配置/catalog、IMS v17、evidence sources、proposal、approval/target/outbox stub 与可控时钟。
+2. 首轮禁用所有写 Tool，只验证 alert 去重、两 child 的只读证据、stale child 丢弃和 proposal/payload digest。
+3. 在合成执行器中启用唯一变更，验证批准绑定、change reservation、权威回读和 IMS CAS；重复 approval/worker restart 后 effect 不增加。
+4. 注入 unknown change 与 audit sink 失败，先对账业务事实，再独立恢复 outbox。
+5. 清理夹具并输出 E0–E2 索引；没有真实环境不得标生产通过。
 
 ## 关键伪代码
 
@@ -238,6 +246,8 @@ OpenClaw Session 保存交互上下文，Task 记录后台运行，Agent memory 
 实现层新增两个适配器：一是将 OpenClaw structured question 映射为 IMS version-bound decision；二是把 recurring permission 映射为 payload-bound capability grant。两者都由 IMS CAS 消费，OpenClaw UI 只传递和展示。
 
 masked credential 通过受控代理注入独立 executor，模型、workspace、Session transcript 和普通日志只持 SecretRef。progress 由 Task/IMS/outbox 事实重建，不能由模型自然语言自行声明。Plugin/provider 外置后，生产能力目录保存包版本、来源、宿主兼容和重启状态。
+
+静态复现至少能验证配置/capability 快照、状态转移表、state_version 守卫、Tool 写权限为 0（只读阶段）和证据归档 schema；不能证明真实 provider、目标变更或投递成功。
 
 ## 相关导航
 

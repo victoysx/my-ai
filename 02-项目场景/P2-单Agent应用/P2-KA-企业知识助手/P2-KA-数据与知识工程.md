@@ -9,7 +9,7 @@ status: reviewed
 aliases: [知识助手数据工程, P2-KA 知识流水线]
 tags: [project/p2, rag/data, acl]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 企业知识助手数据与知识工程
@@ -39,6 +39,12 @@ on_change(event):
   atomic_swap(index.build(doc, acl), old_version)
 ```
 
+## 最小知识夹具与重建顺序
+
+`KA-DEMO-01` 只需要三个对象：`travel-policy-v3`（允许、生效）、`travel-policy-v2`（已撤销）、`finance-manager-annex`（当前主体拒绝）。每个对象固定正文哈希、版本、生效区间、ACL etag 与 locator；索引产物写入 `fixture_manifest.yaml`，不得以文件名或标题代替对象 ID。
+
+可复现顺序为：清空夹具命名空间 → 导入原始样本 → 解析并核对哈希 → 解析 ACL 继承 → 写 v2 墓碑 → 构建 `ks-ka-demo-01` → 用同一主体执行 search/read 探针。预期只召回 v3；v2 与附件既不能进入模型上下文，也不能通过“无权访问某标题”的文本侧漏。
+
 ## 失败、恢复与目标门槛
 
 OCR/表格结构不合格进入隔离区；ACL 无法解析则禁止索引；原文已撤销而索引未删除时先写 deny tombstone 再异步清理；解析器升级用 shadow index 对比并可整库回滚。建议目标：抽检字段/结构准确率 ≥98%，ACL 完整率 100%，删除墓碑写入 P95 ≤60 秒，增量任务可重放率 100%，重复块率 ≤1%；均为目标而非现状。
@@ -50,6 +56,8 @@ OCR/表格结构不合格进入隔离区；ACL 无法解析则禁止索引；原
 ## 验收与证据
 
 建立含扫描件、表格、父子继承、独立 ACL、修订和删除的黄金文档集，核对解析字段、页级定位、内容哈希、继承链与墓碑传播；执行解析器升级 shadow 对比和撤销竞态演练。证据包括源/派生哈希、质量抽检、索引 diff、ACL 判定和可重放失败队列。
+
+教学夹具额外保存 `source-hashes.json`、`chunk-manifest.jsonl`、`acl-resolution.jsonl`、`tombstones.jsonl` 四份 E0/E1 证据。清理时删除夹具命名空间和临时签名链接，但保留脱敏 manifest 与断言结果，确保下一次从零重建而不是复用旧索引。
 
 ## 关联
 

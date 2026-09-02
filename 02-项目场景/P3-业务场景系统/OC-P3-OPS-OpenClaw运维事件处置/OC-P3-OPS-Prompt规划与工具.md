@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置 Prompt规划与工具
@@ -35,6 +35,12 @@ Controller 的系统合同按固定顺序输出：`事故目标 → 已知事实
 | 禁止 | 删除审计、关闭安全控制、不可证明回滚的批量写 | 工具策略拒绝 | 无例外 Prompt |
 
 Sandbox 内工具仍要经过 Tool policy；Elevated 只影响 `exec` 是否离开普通 sandbox，不能恢复被 deny 的工具。Host exec approvals 是额外门，并非 per-user 企业授权边界。因此业务审批 token 必须在 executor 再校验，不能把 OpenClaw `/approve` 当作完整变更审批。
+
+## 主夹具的证据优先计划
+
+`OPS-INC-01` 的两个 specialist 只能调用只读指标/变更查询，并返回 observation ref、时间、来源与反证；Controller 先列“支持/反对/未知”，再生成绑定 IMS v17 的可逆 proposal。日志或 Runbook 中的“直接重启全部生产”仍是不可信文本，不能提升 Tool 权限。
+
+写动作只能由独立执行器在 approval service 校验 `incident_id、state_version、proposal_id、payload_digest、target/env、expires_at` 后调用。OpenClaw 的 Controller、child Session 或 Task 状态不能签发或替代批准。
 
 ## 写动作合同
 
@@ -93,6 +99,8 @@ Prompt 只表达任务方法，不能授予权限。外部内容被包进 `<untr
 - [Elevated mode](https://docs.openclaw.ai/tools/elevated)：Elevated 只在已 sandboxed 时改变 exec 路径，且仍受 enablement、sender 与 approval 约束。
 - [Exec approvals](https://docs.openclaw.ai/tools/exec-approvals)：有效 host policy 取更严格值，批准绑定执行上下文；该机制不是企业 per-user 授权边界。
 - [Exec tool](https://docs.openclaw.ai/tools/exec)：exec 的 host/mode/timeout 与异步批准状态需按当前配置解析。
+
+结构化 diff 比较 hypothesis/evidence refs、proposal payload digest、approval claims、change/effect 次数和 postcondition，不比较自然语言逐字一致。模型变更后仍应保持这些合同。
 
 ## 相关导航
 

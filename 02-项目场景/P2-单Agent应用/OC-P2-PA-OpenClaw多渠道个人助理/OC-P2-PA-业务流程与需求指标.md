@@ -12,7 +12,7 @@ domains:
   - K16-交互体验与可信呈现
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 tags: [project/p2, requirements, metrics, personal-assistant]
 ---
 
@@ -53,6 +53,12 @@ tags: [project/p2, requirements, metrics, personal-assistant]
 | 草稿 | 可编辑不外发 | 事实不足则列空缺 | prompt snapshot、evidence refs |
 | 外部动作 | 一次执行后回读 | token 过期/改参则取消 | policy、idempotency、postcondition |
 
+## `PA-DEMO-01` 可执行预言机
+
+固定时钟 `2026-09-02T20:00:00+08:00`，消息中的“明早 9 点”解析为 `2026-09-03T09:00:00+08:00`。系统应先展示 reminder 的绝对时间和 task 的规范化标题；未确认时 automation/task effect 都为 0；确认后各自最多一个；reminder 到期后单独判断业务 run 与渠道 delivery。
+
+五条负向预言机：Slack 未审核 peer 不继承 Telegram session；同一确认重放不增加 effect；重复 scheduler tick 不增加 job/effect；delivery 失败不回滚已验证 task；执行 memory deletion 后旧时区不再召回，后续相对时间必须澄清。任一预言机没有明确分母与观察窗时，不计入成功率。
+
 ## 指标字典与分母
 
 | 指标 | 分子 / 分母 | 建议门槛 | 排除规则 |
@@ -86,6 +92,8 @@ tags: [project/p2, requirements, metrics, personal-assistant]
 ## 验收与证据
 
 冻结每条业务流的 normal/clarify/refuse/cancel/timeout/duplicate 用例，样本级保存 `eligible_reason`、oracle、原始终态、副作用回读和用户可见回执。发布报告必须同时给出分子、分母、`unknown_count`、`excluded_count`和失败索引，不只给百分比。
+
+最小教学验收先逐项输出 8 个布尔谓词：admission、binding、session isolation、time normalization、confirmation binding、effect uniqueness、postcondition、delivery assurance。全部可由证据引用复算后，才讨论聚合指标。
 
 ## 面试映射
 

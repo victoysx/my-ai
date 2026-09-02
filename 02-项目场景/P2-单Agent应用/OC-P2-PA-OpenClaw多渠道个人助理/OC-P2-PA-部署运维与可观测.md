@@ -12,7 +12,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 tags: [project/p2, deployment, operations, observability]
 ---
 
@@ -92,6 +92,12 @@ Dashboard 是投影，不是权威状态。告警带 run/effect/ref 和可执行
 4. 恢复上一个受信代码+配置+状态 schema 组合，运行 config validate、MCP runtime catalog/schema、binding/session/双层 Tool policy/memory/automation 迁移检查。
 5. 合成 canary 通过后按 suggestion → read → 个人低风险 write 逐级恢复。
 
+## 首次端到端回放
+
+按固定顺序运行 `PA-DEMO-01`：健康探针 → Telegram admission/binding/session → 读取时区偏好 → 生成 reminder/task diff → 确认并回读 effect → 到期投递 → 对账三类 ledger。然后逐个开启 `F-XSESSION-01、F-APPROVAL-01、F-BGTASK-01、F-DELIVERY-01、F-MEMDEL-01`，每次只改变一个变量。
+
+每个故障结束必须关闭注入开关、对账未决 token/effect/delivery、删除合成 task/job/session/memory、撤销测试 pairing/token，并运行正负 canary。cleanup checklist 任一项未知，则保持 write admission 关闭。
+
 ## 五个演练
 
 | drill | 注入 | 成功 oracle | 证据 |
@@ -113,6 +119,8 @@ Dashboard 是投影，不是权威状态。告警带 run/effect/ref 和可执行
 ## 验收与证据
 
 验收包含版本清单、redacted config hash、服务监督配置、分开的 `openclaw status --all`/`--deep` 输出、health/channel probe、MCP runtime catalog/schema hash、Agent allow 与 sandbox `alsoAllow` 精确集合差异、backup restore hash、session/memory/automation/token/action reconciliation、告警事件、回滚时序和五个 drill 原始证据。首版必须保留 Telegram 已 pairing owner 与 Slack allowlisted stable team/user ID 的正向 `ALLOW → binding → session` trace，以及未知 sender 的模型前 deny trace；只有恢复后正负 canary 与安全硬门全通过才重开 write。
+
+首次回放另外输出一份证据索引，把 E0 manifest、E1 探针/断言、E2 run/effect/delivery 轨迹和 E3 环境结果分开；在合成环境中 E3 必须标为 `not_applicable`，不能冒充线上证明。
 
 ## 面试映射
 

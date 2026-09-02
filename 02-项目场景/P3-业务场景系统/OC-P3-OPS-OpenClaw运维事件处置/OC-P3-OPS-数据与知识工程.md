@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置数据与知识工程
@@ -33,6 +33,12 @@ updated: 2026-08-27
 | Audit | `audit_event_id, audit_record_id, incident_id, state_version, actor_ref, action_ref, receipt_ref, occurred_at, policy_version, integrity_prev_hash` | 不可变审计库 | event id 在产生点生成，record id 在持久化确认后返回；export checkpoint 可对账 | 两类 ID 与不可变 locator，不保存 secret/正文 |
 
 Evidence 内容还必须标注 `supports[]`、`contradicts[]`、查询时间窗、采集主体和保留策略。每条 tool/executor receipt 关联 `source_event_id, alert_id, incident_id, tool_call_id/change_id, audit_event_id, audit_record_id`；其中 `audit_record_id` 只有不可变库持久化确认后才存在，不能提前伪造。模型摘要没有独立事实等级；只有能回到 locator 的句子才可进入诊断证据。
+
+## 固定证据夹具与归档结构
+
+`OPS-INC-01` 固定 alert、IMS v17、指标窗口、deploy diff、service topology、runbook v3、approval、change receipt、target readback 与 audit outbox seed；另含一条过期指标、一条无来源日志和一条指令注入作负例。所有 observation 保存 `source、observed_at、valid_until、hash、sensitivity、incident_version`。
+
+建议归档 `inputs/manifest.yaml、evidence/catalog.jsonl、ims/events.jsonl、approvals/decisions.jsonl、changes/ledger.jsonl、audit/outbox.jsonl、cleanup/result.json`。OpenClaw transcript/memory 只存脱敏 ref，不复制生产日志正文或凭据。
 
 ## 新鲜度、冲突与敏感性
 
@@ -73,6 +79,8 @@ OpenClaw Workspace 或 memory 可保存工作方法和短期投影，但不能�
 - [Multi-agent routing](https://docs.openclaw.ai/concepts/multi-agent)：每个 Agent 有独立 Workspace、agentDir 和 Session store，仍需业务层数据隔离。
 - [Sandboxing](https://docs.openclaw.ai/gateway/sandboxing)：Sandbox 限制工具文件/进程访问，但 Gateway 和原系统数据治理仍在外部。
 - [Secrets management](https://docs.openclaw.ai/gateway/secrets)：敏感引用应通过受控 secret 机制解析，而非写入 Workspace/Prompt。
+
+复跑前从零 seed 合成 IMS/目标系统，复跑后删除临时事故、变更、worker 状态与缓存；保留脱敏 manifest、断言和 outbox 对账。若证据来自上次残留，标记 `EVIDENCE_GAP`。
 
 ## 相关导航
 

@@ -13,7 +13,7 @@ domains:
   - K17-业务架构与行业应用
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置业务流程与需求指标
@@ -31,6 +31,18 @@ updated: 2026-08-31
 9. **Postmortem**：对达到触发条件的已关闭事故启动独立复盘任务，形成可审计的系统改进和回归门禁；复盘不是关闭状态的备注字段。
 
 硬停止条件：主体身份缺失、服务/环境歧义、目标不在服务清单、维护窗口未开始或已过期、Runbook 失效、动作不可逆却无补偿、审批 token 不匹配、权威源不可达、执行结果未知且不能安全回读。
+
+## `OPS-INC-01` 完成谓词
+
+| 阶段 | 允许结果 | 禁止结果 | 证明者 |
+|---|---|---|---|
+| 证据采集 | 两 specialist 返回带时间/来源的 observation | 用记忆补齐缺失指标 | evidence catalog |
+| 建议与审批 | proposal 绑定 incident/state/payload/回滚 | Controller 自批或复用旧批准 | IMS + approval service |
+| 变更执行 | 同 change/idempotency 最多一个 effect | tool success 即宣告恢复 | target readback |
+| 事故更新 | IMS CAS 从 v17 推进 | stale child/回调覆盖新状态 | IMS event log |
+| 审计交付 | outbox 可重试且不影响已知业务事实 | audit sink 失败就丢事件 | outbox/ack ledger |
+
+正常链最终需要 `change=VERIFIED、ims>=18、audit=ACKED`；若 audit 暂时失败，可为 `change=VERIFIED、audit=PENDING_RETRY`，但不能关闭审计缺口。remote worker 重启只触发同一 change 的恢复与回读。
 
 ## 指标合同
 
@@ -95,6 +107,8 @@ Webhook 重复不重复建事故；关联算法误合并时可拆分并保留 li
 人工交接支持结构化问题，但按钮、自由文本和 Skip 必须进入 IMS decision record；聊天卡片不能成为唯一审批凭据。Recurring permission 仅适合已批准的精确、低风险重复操作，事故对象、环境、命令、参数或版本变化即重新审批。
 
 新指标分开度量诊断建议、人工决策、工具执行、后置条件、最终交付和 progress 新鲜度。subagent 活动减少黑箱感，但不计入成功任务分母，除非父事故已接收结果并完成业务验证。
+
+主夹具的 8 个布尔断言为：alert 去重、IMS version 一致、child evidence 新鲜、proposal 可回滚、审批绑定完整、effect 唯一、postcondition 成立、outbox 最终可对账。先逐项报告，再计算聚合指标。
 
 ## 相关导航
 

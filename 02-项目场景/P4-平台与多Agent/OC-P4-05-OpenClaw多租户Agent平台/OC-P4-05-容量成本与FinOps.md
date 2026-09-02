@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 多租户平台容量成本与 FinOps
@@ -88,6 +88,12 @@ child_budget_current = child_settled_rollup + child_outstanding_reserved_rollup 
 
 共享成本不能强塞给大租户或平均分后冒充精确。每个分摊规则版本化，记录 numerator/denominator、适用时间和 unallocated remainder；FinOps 报表同时给成本下界/上界、已知/部分/未知 usage 和对账差异。
 
+## 双 Cell 噪声与递归预算实验
+
+分别建立 PA/OPS 单 Cell 基线，再保持 PA 稳定提醒负载、把 OPS 的 evidence child/remote worker 以 `1 → 5 → 10` 放大并注入慢 provider。验证 OPS 的 task/subagent/worker 递归预算不可绕过，PA 的队列、P95、permission 与成本标签不被污染。
+
+成本按 tenant/cell/run/worker/model/tool/effect/delivery/audit 归属；unknown 保留 lower/upper/outstanding，没有真实价格时标 `calibration_required`。拥塞先裁剪低价值并行、降只读/建议，不改变 tenant route、sandbox 或批准门。
+
 ## 降级与 Noisy Neighbor 防护
 
 顺序按租户风险固定：暂停低优先 Automation → 减少可选 Sub-agent/fan-out → 缩短非关键 shared reference → 延迟低风险任务 → PA 进入 suggestion-only → OPS 冻结写、只产 evidence packet → 人工接管。不能静默改变身份、权限、region、模型最低能力或把高风险 tenant 的 quota 借给大流量 tenant。
@@ -129,6 +135,8 @@ Cost ledger 不可写时不发起新计费调用；meter 缺失时用预批准 c
 容量模型纳入按 CPU 缩放的前台并发、remote/cloud worker、长期 Session/Memory、Conversation Search、durable progress、媒体和独立 provider/plugin。平台对每 tenant/cell 设置显式并发、worker、模型、存储和 egress 配额，不能沿用单机默认。
 
 FinOps 记录 actual model/provider package、placement、workspace transfer、fallback attempts、媒体保留和人工恢复。单位成功成本只统计通过租户业务门的任务；progress 更新、subagent completed 或 API partial response 不能提前进入成功分母。
+
+结束后清空配额覆写、Task、checkpoint、cache、cost seed 和故障开关，并核对两 Cell effect 数。跨租户借用未记账或重复 effect 使本轮结论作废。
 
 ## 相关导航
 

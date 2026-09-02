@@ -13,7 +13,7 @@ tags:
   - platform/observability
 date: 2026-08-26
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 企业 Agent 平台可观测性与 SLO
@@ -46,6 +46,12 @@ updated: 2026-08-26
 }
 ```
 
+## 双消费者证据回放
+
+tenant-a 从 query 到 citation，tenant-b 从 conversation 到 approval/refund/response，统一传播 tenant/application/task/run/attempt/trace，但业务字段分开。观测平台只保存必要标识、版本、reason、耗时和 evidence ref，不复制知识正文、客户信息或凭据。
+
+注入 telemetry gap、错 tenant tag 和审计延迟：缺口显式标记，不把无数据当 0；错 tag 在写入指标前隔离；业务 effect 与 telemetry/outbox 分开结算。两租户 SLO 与错误预算分别计算。
+
 ## SLI 与建议 SLO
 
 平台级 SLI 包括控制面/API 可用性、任务在截止时间内终态率、队列年龄、依赖错误、取消收束、检查点恢复、Trace 完整率、成本归属率和安全探针；租户级另有任务质量、人工接管和业务护栏。建议控制面月可用性 99.9%、关键任务 Trace 完整率 99.9%、越权探针失败为 0；具体任务时延与质量由租户声明。均为建议目标，不是实测。
@@ -59,6 +65,8 @@ updated: 2026-08-26
 ## 验收与证据
 
 选择一个跨模型、检索、工具和人工审批的任务，验证任一业务回执可反查完整调用链；注入队列积压、供应商超时、采样、版本回滚和日志脱敏。保存 Trace 完整性报告、SLI 重算、告警触发/恢复、采样分布和敏感字段扫描。任何关键副作用无 Trace 或正文泄漏普通日志都失败。
+
+首次回放要求从 trace 下钻到 policy、capability、effect 和 audit ref，并能反向从业务对象定位 run；任一关联键串租为硬失败。
 
 ## 关联页面
 

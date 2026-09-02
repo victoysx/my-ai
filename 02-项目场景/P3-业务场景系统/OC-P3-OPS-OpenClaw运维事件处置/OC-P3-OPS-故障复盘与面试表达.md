@@ -15,7 +15,7 @@ domains:
   - K17-业务架构与行业应用
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-27
+updated: 2026-09-02
 ---
 
 # OpenClaw 运维事件处置故障复盘与面试表达
@@ -66,6 +66,12 @@ updated: 2026-08-27
 
 影响限定为 canary 10% 测试流量和 52 秒窗口。根因是 Runbook 前置检查未覆盖新版本特定依赖错误；不是“模型执行失败”。处置：停止扩量、执行确定性回滚。恢复：路由和指标双回读。回归：新增依赖健康 precondition、postcondition 失败与 rollback unknown 两条测试。Owner：服务 Owner 修 Runbook，平台 Owner 保证回滚幂等/对账。
 
+## 五故障一条追问主线
+
+用同一 `OPS-INC-01` 回答：“late child 为什么不能改 proposal？批准为何绑定 state_version？change timeout 如何确认是否已发生？audit sink 挂了为何不能丢事件？remote worker 重启为何不会双执行？”答案分别落到版本守卫、批准 claims、权威回读、outbox 和 change reservation。
+
+推荐表达：“OpenClaw 负责并行取证与协作投影，IMS/目标系统拥有事故和变更事实；Controller 合并但不拥有写权限。我用固定事故夹具和五个单变量故障验证迟到、陈旧、未知、审计和重启路径。目前证据为设计/合成 E0–E2，不宣称 MTTR 已改善。”
+
 ## 失败与恢复
 
 统一复盘模板记录证据时间线、影响边界、直接原因/系统性原因、发现、遏制、恢复、未知项、回归、Owner 和到期日。执行结果未知时不得把“未看到成功”写成“失败”；先按 idempotency/change 查询，再决定补偿。复盘结论进入 Runbook/测试前需经 Owner 审核，不能由 memory 自动学习后直接改变生产策略。
@@ -97,6 +103,8 @@ updated: 2026-08-27
 - [Background tasks](https://docs.openclaw.ai/automation/tasks)：Task 状态和交付状态分离，恢复时需显式对账。
 - [Exec approvals](https://docs.openclaw.ai/tools/exec-approvals)：批准可绑定执行上下文，漂移后应 fail closed；业务动作仍需外部审批合同。
 - [Restart recovery](https://docs.openclaw.ai/gateway/restart-recovery)：Gateway 重启恢复是运行事实的一部分，不能从聊天推断完成状态。
+
+复盘附“主张—证据 ref—事实 owner—证据等级—未知项”表；若只展示聊天记录、Task complete 或 Tool success 而没有 IMS/target/outbox 对账，面试证据不合格。
 
 ## 相关导航
 

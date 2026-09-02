@@ -9,7 +9,7 @@ status: reviewed
 aliases: [知识助手架构, P2-KA 控制流]
 tags: [project/p2, architecture, state-machine]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 企业知识助手架构状态与控制流
@@ -38,6 +38,12 @@ advance(run, expected_revision, event):
   append_event_before_external_side_effect()
 ```
 
+## 一次可回放的控制流
+
+`KA-DEMO-01` 使用同一 `run_id=ka_demo_01` 串起三个分支：问答分支到 `COMMITTED`；建议分支到 `COMMITTED` 且带 `INFERENCE_NOT_POLICY` 警告；写入分支先停在 `AWAITING_CONFIRMATION`，收到确认事件后才调用反馈工具并进入 `ACTION_RECORDED`。确认事件必须绑定 `run_id、draft_hash、subject_id、expires_at`。
+
+每次转移记录 `event_id、from、to、actor、input_ref、output_ref、version_set`。回放器只重算纯计算步骤；外部写入读取既有 receipt，不再次执行。这样学习者可以区分“重放决策”与“重做副作用”。
+
 ## 故障、恢复与建议目标
 
 检索超时只重试一次并使用抖动；模型超时可切换兼容模型，但必须记录实际版本；并发取消通过租约避免迟到结果覆盖终态；状态存储不可用时停止生成，不在内存中“成功”。建议目标：非法状态转移 0、重复提交 0、取消响应 P95 ≤2 秒、恢复后知识/策略版本一致率 100%、单步骤重试上限 1；均为发布候选目标。
@@ -49,6 +55,8 @@ advance(run, expected_revision, event):
 ## 验收与证据
 
 对状态图做转移表测试，并注入并发取消、迟到结果、状态库中断、模型切换和检查点恢复；验证未知状态不能提交、恢复不改变知识/策略版本、幂等键不产生双提交。保留事件序列、CAS 冲突、恢复前后快照与终态断言。
+
+最小轨迹断言：未确认时不存在 `tool.execute`；同一确认事件重放两次只对应一个 receipt；状态未知时查询权威工具结果后进入 `ACTION_RECORDED` 或 `FAILED_RETRYABLE`，不得猜测成功。轨迹缺失任一版本字段则不具备 E2 证据资格。
 
 ## 关联
 
