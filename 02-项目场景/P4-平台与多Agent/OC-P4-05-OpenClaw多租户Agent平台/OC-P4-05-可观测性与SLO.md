@@ -13,7 +13,7 @@ domains:
   - K15-工程化与生产运维
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 多租户平台可观测性与 SLO
@@ -71,6 +71,12 @@ raw_received_total
 ```
 
 守恒不成立、缺少 reason/version 或同一事件多分类时，整窗无效并 hard fail。`classification_unknown` 与 `excluded` 必须单列数量和比率；excluded 只能使用预冻结 allowlist，不能用 `other` 吞掉长尾。`outcome_unknown` 是 eligible 工作的执行结果，仍留在原必需分母并按失败处理，不能搬到 classification unknown/excluded。任何必需分母为 0、`classification_unknown`/`outcome_unknown` 超过合同上限，或 excluded 超过批准上限，都 hard fail，不能显示为 100%、N/A 通过或从总量消失。
+
+## Placement 到审计的证据链
+
+PA/OPS run 均传播 `tenant/cell/agent/session/task/run/attempt/worker/policy/release/permission/effect/delivery/audit`，但指标、日志、trace store 与访问角色按 cell 分域。Dashboard 是投影，不是租户、effect 或 delivery 的事实源。
+
+注入错 tenant tag、telemetry gap、delivery 失败和 audit backlog：错 tag 在 ingest 前隔离，gap 显式，business effect 与 delivery/audit 分开结算。能从 effect 反查 permission/worker/run，也能从 tenant manifest 正向查到审计 ref。
 
 ## SLI 词典
 
@@ -142,6 +148,8 @@ Observability backend 是高价值跨租户数据面；不能仅凭 dashboard fi
 观测维度增加 release、tenant/cell、agentId、session placement、worker identity、provider/plugin package、model selection source、permission version、progress projection 和 delivery。高基数字段进入 Trace/Log，不直接作为无界 Metric label。
 
 SLO 分离 Gateway/RPC、Task/worker、model/tool、external effect、audit 和 Channel；restart-safe、progress visible 或 worker online 都不能单独计为业务恢复。跨 tenant Search/Memory、secret escape 和未经批准副作用是安全 hard fail，不纳入普通错误预算抵扣。
+
+首次回放保存 E0–E2 证据索引；任何 cross-cell trace join、采样导致的关键链缺口或把 Task complete 当 effect success 都是门禁失败。
 
 ## 相关导航
 

@@ -13,7 +13,7 @@ domains:
   - K14-安全权限与治理
 status: reviewed
 created: 2026-08-27
-updated: 2026-08-31
+updated: 2026-09-02
 ---
 
 # OpenClaw 多租户平台多 Agent 编排与协作
@@ -63,6 +63,12 @@ Binding 不能表达动态委派；Sub-agent 不是新的 Tenant；A2A 不能绕
 `tenant/application/environment/region` 从冻结父任务复制并签名，child 无权覆盖；预算采用父账户原子预留而非发放新总额；工具是交集而非 child 自报；证据只传不可变引用；结果必须通过 schema 与 provenance 校验；只有 `merge_owner` 能把 child 结果写入父任务判定。
 
 预算继承必须满足 [[OC-P4-05-容量成本与FinOps#分层预算与递归不可绕过|递归预算守恒]]：每个节点的 `budget_current = settled_rollup + outstanding_reserved_rollup + available`，child 未用但尚未释放的额度在 parent 仍算 outstanding；`released` 只记历史 flow，usage 或副作用 `UNKNOWN` 时不释放且停止新增委派。这样 retry、fallback、A2A 与更深层 child 只能消耗同一 root 的可审计余额，不能通过新建子树放大配额。
+
+## Remote worker 关联主线
+
+每个 TaskEnvelope 传播 `tenant_id、cell_id、agent_id、session_key、task/run/attempt、worker_id、policy/release、permission_id、checkpoint_ref`。placement 先验证 worker 属于同一 cell、能力与数据地域匹配；checkpoint 只在同 tenant/cell/release 下恢复。
+
+permission 绑定 exact operation、target、payload digest、tenant/cell、expiry 与 max uses；两个 executor 仍需竞争同一 effect reservation。worker 重启后先读取 checkpoint 与权威 effect，再决定继续；delivery 和 audit 使用独立 ledger。
 
 ## 状态、事件与取消
 
@@ -140,6 +146,8 @@ child 只能获得 TaskEnvelope 明示的最小工具、证据、预算和时限
 durable progress 与 subagent activity 改善协作可见性，但平台仍以 parent/child Task、delegation budget、checkpoint 和 terminal result 为事实。子 Agent 可见完成不等于父 Session 已接收；失败通知不得泄漏其他租户或私有 worker 细节。
 
 remote/cloud placement 纳入调度决策：每次委托保存 tenant/cell、agentId、session key、worker identity、workspace digest、policy 和 budget。跨 Session messaging 只走支持的路由，禁止用共享 workspace 或非隔离消息总线绕过租户边界。
+
+静态复跑断言 PA/OPS child、checkpoint、permission 和 effect 永不交叉；late child 只归档。远程 worker 在线或 Task complete 都不能代替业务 readback。
 
 ## 相关导航
 
