@@ -22,7 +22,7 @@ updated: 2026-09-02
 
 适用对象是准备立项、从试点扩大影响面、改变授权范围或替换既有形态的团队。若任务边界、责任主体、禁止结果或验证方法仍不清楚，输出只能是 `blocked_not_ready`，不能用本表包装成已完成选型。
 
-集成状态：`ready-for-review`。本文仍为 `draft`，尚未经过独立复核，不得据此提升为 `reviewed` 或 `ready-for-integration`。
+集成状态：`ready-for-integration`。本文仍为 `draft`；2026-09-02 已完成非作者架构复核，同口径比较、硬约束、淘汰门槛、退出与复核触发问题清零，待 Task 10 建立项目反向链接后再统一提升为 `reviewed`。
 
 ## 输入
 
@@ -167,7 +167,7 @@ updated: 2026-09-02
 
 ## 验收标准
 
-- [ ] 文件 `id`、标题、`type: practice`、`status: draft` 正确，且正文标记 `ready-for-review`，没有自称已独立复核。
+- [ ] 文件 `id`、标题、`type: practice`、`status: draft` 正确，且正文标记 `ready-for-integration` 并保留项目回链待办。
 - [ ] 决策对象被切成明确任务片段，五类候选使用相同的七类硬约束比较。
 - [ ] 每个硬门槛都有可证伪方法、证据、结论和责任人；`unknown` 未被当作通过。
 - [ ] 选择、拒绝、延期方案均有理由，并记录假设、剩余风险、复核触发和退出条件。
