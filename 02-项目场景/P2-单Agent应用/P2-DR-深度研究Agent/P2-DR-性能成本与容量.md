@@ -9,7 +9,7 @@ status: reviewed
 aliases: [深度研究性能, P2-DR 容量成本]
 tags: [project/p2, performance, cost, capacity]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 深度研究Agent性能成本与容量
@@ -48,6 +48,12 @@ admit_only_if(peak_task_qps <= sustainable_task_qps && run_concurrency_slots >= 
 ```
 
 `service_time_s`、并发槽位和平均调用次数必须按完整研究任务统计；`target_utilization < 1` 留出排队余量，`burst_factor ≥ 1` 表示相对稳态流量的突发放大。瓶颈最小值与 Little 定律并发估算只是起点：长尾来源、分支扇出、重试相关性和供应商限流会改变实际饱和点，必须用短/中/长任务混合压测校准。
+
+## 边际证据容量实验
+
+用固定 Brief 分别跑 1/2/3 个并行分支与每分支 1→3→5 次搜索，记录新独立 evidence/次、重复率、claim coverage、时延和成本。连续两轮无新独立证据即停止；不得用重复来源提高 coverage。
+
+成本按检索、下载/解析、模型、citation verify 和人工复核分账；没有真实价格时保留调用/token/CPU 并标 `calibration_required`。拥塞先取消低价值分支，保留来源/引用验证。
 
 ## 故障恢复、建议目标与取舍
 

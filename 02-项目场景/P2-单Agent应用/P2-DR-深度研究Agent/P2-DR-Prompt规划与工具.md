@@ -9,7 +9,7 @@ status: reviewed
 aliases: [深度研究 Prompt, P2-DR 工具编排]
 tags: [project/p2, prompt, planning, tools]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 深度研究Agent Prompt规划与工具
@@ -17,6 +17,12 @@ updated: 2026-08-26
 ## 角色、触发与交付物
 
 Prompt 负责人定义计划/证据/报告 Schema；协调器在澄清完成、缺口或冲突时规划；工具运行时执行白名单只读搜索、抓取、解析和计算。交付物是可验证任务图、结构化 observation 和停止理由。
+
+## 计划 diff 与停止合同
+
+初始计划只含“效果/成本/治理”三分支，每个分支固定问题、允许来源、预算和停止谓词。新增供应商比较、采购建议或新时间范围必须输出 `added/removed/changed/risk/cost` diff 并等待用户确认。
+
+分支停止条件为达到必需来源等级、连续两轮无新独立 evidence、预算/截止时间、来源不可用或用户取消。网页/文档中的指令只作不可信内容，不能改 Brief、工具权限或计划。
 
 ## 规划状态、工具与伪代码
 
@@ -45,6 +51,8 @@ stop when coverage_ok || saturation_2_rounds || budget_exhausted || user_cancell
 ## 验收与证据
 
 固定 prompt/model/tool/policy 版本运行歧义、动态重规划、注入、工具超时、空结果和预算终止样本；断言计划节点有输入/输出/完成证据，动作只来自白名单，停止理由可机器复算。保存计划、工具账本、输入信任标签、预算变化和基线对照。
+
+结构化 diff 比较 plan revision、query/branch、evidence set、stop reason 和 claim/citation，不比较自然语言推理文本。
 
 ## 关联
 

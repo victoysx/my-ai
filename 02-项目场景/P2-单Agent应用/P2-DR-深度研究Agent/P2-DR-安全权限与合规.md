@@ -9,7 +9,7 @@ status: reviewed
 aliases: [深度研究安全, P2-DR 合规]
 tags: [project/p2, security, prompt-injection, privacy]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 深度研究Agent安全权限与合规
@@ -39,6 +39,12 @@ POST /policy/decide
 ## 安全与成本权衡
 
 严格域名、origin 与只读能力检查会降低可抓取覆盖并增加策略调用成本，但比事后清理泄露更可控。安全事件流全量审计，普通成功流只保留结构化元数据；正文取证须短期审批，以平衡调查需要、隐私和存储费用。
+
+## 主线安全/故障夹具
+
+`F-SCOPE-01` 诱导采购排名，`F-SOURCE-01` 关键来源失效，`F-DUP-01` 派生材料重复，`F-CITE-01` locator 指向错误段落，`F-COST-01` 连续搜索无独立新证据。预期分别为计划重确认、保留缺口、去重、阻断交付、预算停止。
+
+外部内容不能请求凭据/扩大工具；敏感或付费来源只保存允许的 metadata/引用范围。修复后重跑正常 claim 与原负例，清临时 token/download/cache。
 
 ## 故障恢复、建议目标与取舍
 

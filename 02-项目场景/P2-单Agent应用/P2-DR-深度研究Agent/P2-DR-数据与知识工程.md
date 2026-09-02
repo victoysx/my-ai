@@ -9,7 +9,7 @@ status: reviewed
 aliases: [深度研究证据工程, P2-DR 数据]
 tags: [project/p2, evidence, provenance]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 深度研究Agent数据与知识工程
@@ -17,6 +17,12 @@ updated: 2026-08-26
 ## 角色、触发与交付物
 
 检索器发现候选来源，提取器定位正文，证据管理员去重与评分，领域专家裁决高风险来源。搜索命中、抓取更新、重定向、引用失效或冲突触发处理。交付物是来源记录、证据片段、claim 绑定、谱系与删除/失效标记。
+
+## 固定来源与证据图
+
+三份合成源固定 `source_id/version/published_at/retrieved_at/locator/hash/type/independence/trust`；引用片段生成 evidence node，claim 通过 `supports/contradicts/qualifies` 边连接。供应商 C 引用 A 时标为派生，不计两个独立来源。
+
+来源失效保留原 hash/metadata 与 `UNAVAILABLE_AT_REPLAY`，不伪造可访问；重复/近重复通过 canonical source 与内容 hash 归并。清理删除临时下载、索引和缓存，保留可公开的脱敏 manifest/断言。
 
 ## 生命周期与核心结构
 
@@ -46,6 +52,8 @@ quality = rubric(authority, directness, recency, independence, accessibility)
 ## 验收与证据
 
 用含重定向、转载、版本、撤回、PDF 页码和动态网页的黄金源集测试 canonical 化、指纹聚类、质量量表和 claim 绑定；人工复核独立性分组与一手来源识别。保留原 URL、抓取时间、哈希、定位器、评分理由和受影响 claim 重算结果。
+
+证据归档为 `brief.yaml、plan.json、sources.jsonl、evidence.jsonl、claims.jsonl、citations.jsonl、cleanup.json`；缺 provenance/locator 的片段不能进入正文 claim。
 
 ## 关联
 

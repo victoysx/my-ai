@@ -9,7 +9,7 @@ status: reviewed
 aliases: [深度研究架构, P2-DR 控制流]
 tags: [project/p2, architecture, parallel-research]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 深度研究Agent架构状态与控制流
@@ -17,6 +17,12 @@ updated: 2026-08-26
 ## 角色、触发与交付物
 
 单一协调器维护 brief、计划、预算和终态；并行 worker 仅执行只读搜索/提取；验证器独立检查证据；状态库保存事件。触发来自计划批准、任务就绪、分支完成、缺口、冲突、预算或取消。交付物是合并后的证据图和确定终态。
+
+## 可回放研究轨迹
+
+`BRIEFED → PLAN_PROPOSED → CONFIRMED → RETRIEVING → EVIDENCE_READY → SYNTHESIZING → CITATION_CHECKED → DELIVERED`；scope change 回到 `PLAN_PROPOSED`，source/branch 可 `CANCELLED`，预算/无新证据进入显式停止。
+
+关联键为 research/plan revision/branch/query/source/evidence/claim/citation/artifact。迟到 branch 只有在 plan revision 一致且仍在 scope 时合并；分支取消后结果只归档，不污染当前综合。
 
 ## 状态、所有权与接口
 
@@ -45,6 +51,8 @@ worker 只持有短期只读能力，不能提交报告或扩展工具权限；�
 ## 验收与证据
 
 对 DAG 运行拓扑、并行汇合、取消、旧版本迟到、worker 崩溃和协调器恢复测试；比较事件重放前后计划、预算和证据引用集合。保存状态事件、plan diff、租约、重试键、汇合结果和终态断言。
+
+回放从归档 evidence 重算 claim/citation，不重新访问外部来源；重新检索属于新 run/snapshot，不覆盖旧结论。
 
 ## 关联
 

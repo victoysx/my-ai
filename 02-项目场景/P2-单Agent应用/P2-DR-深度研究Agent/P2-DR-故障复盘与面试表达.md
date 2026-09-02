@@ -9,7 +9,7 @@ status: reviewed
 aliases: [深度研究复盘, P2-DR 面试表达]
 tags: [project/p2, incident-review, interview]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 深度研究Agent故障复盘与面试表达
@@ -36,6 +36,12 @@ correct(scope); invalidate_caches(); run_regression(); notify_reviewers()
 ```
 
 演练：多个“独立”媒体其实转载同一错误稿件，质量聚合把数量当一致性。先撤回受影响 claim 与报告版本，再修 `independence_group` 的引文图归并，重跑冲突与单源门禁。此处为演练，不代表真实事故。
+
+## 一条可追问的研究证据链
+
+推荐表达：“我先冻结 ResearchBrief 与计划 diff，再把来源归一为带 provenance 的 evidence，显式保留 A/B 冲突，逐 claim 验 citation；用范围漂移、来源失效、重复证据、引用错配和无新证据五个故障证明系统能停。当前证据是 E0–E2 设计/合成合同，不冒充真实研究结论。”
+
+追问沿 `brief → plan revision → branch/query → source/evidence → claim/citation → artifact` 回答；若只能展示最终长文而不能定位冲突、停止和引用依据，不算项目完成。
 
 ## 恢复、建议目标与面试表达
 

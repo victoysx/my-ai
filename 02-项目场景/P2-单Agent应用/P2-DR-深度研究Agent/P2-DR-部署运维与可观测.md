@@ -9,7 +9,7 @@ status: reviewed
 aliases: [深度研究运维, P2-DR 可观测]
 tags: [project/p2, operations, observability]
 created: 2026-08-26
-updated: 2026-08-26
+updated: 2026-09-02
 ---
 
 # 深度研究Agent部署运维与可观测
@@ -37,6 +37,12 @@ GET /health/readiness
 ## 安全与成本权衡
 
 来源正文和用户 brief 默认不进入日志；安全、错误和高风险运行保留全量结构化事件，正常流量抽样以控制存储成本。可观测性降采样不得丢失版本、预算、策略决策、来源哈希与终态等问责字段。
+
+## 首次运维回放
+
+依次运行正常 brief/plan → source timeout/失效 → branch cancel/迟到 → citation verifier fail → cost/no-new-evidence stop → 版本回滚。观察 research/plan/branch/source/evidence/claim/citation/artifact 关联和预算账本。
+
+恢复后关闭故障开关、删除临时下载/索引/cache/artifact 并以冻结来源包重放正负 canary；来源恢复不自动改写已交付报告，需新 snapshot/run。
 
 ## 故障恢复、建议目标与取舍
 
