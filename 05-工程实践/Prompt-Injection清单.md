@@ -22,7 +22,7 @@ updated: 2026-09-02
 
 本表降低被注入后越权、泄露、污染或触发下游注入的概率与影响，不承诺彻底消除 Prompt Injection。无法证明控制时应缩小能力、转只读或人工处理，并显式记录残余风险与批准者。
 
-集成状态：`ready-for-review`。本文仍为 `draft`，未完成独立安全复核、项目回链和导航集成，不得提升为 `reviewed` 或写成已上线事实。
+集成状态：`ready-for-integration`。本文仍为 `draft`；已完成独立安全复核，但在 Task 10 建立项目回链和导航前不得提升为 `reviewed` 或写成已上线事实。
 
 ## 输入
 
@@ -193,7 +193,7 @@ updated: 2026-09-02
 
 | 验收项 | 验证方法 | 证据 | 停止条件 | Owner |
 |---|---|---|---|---|---|
-| 文档合同 | 解析 frontmatter 与可见正文状态 | `type: practice`、`status: draft`、`ready-for-review` | 出现提前集成/reviewed 声明 | 文档 owner |
+| 文档合同 | 解析 frontmatter 与可见正文状态 | `type: practice`、`status: draft`、`ready-for-integration` | Task 10 前提前提升 reviewed | 文档 owner |
 | 完整攻击面 | 从每项资产反向追踪 Prompt、外部内容、工具、记忆、输出和供应链 | DFD、资产/入口/sink 清单 | 任一模型可见入口或下游未知 | 安全架构 owner |
 | 模型外硬门 | 用自称批准、分隔符绕过和模型误判做负例 | policy/ACL/tenant/side-effect 拒绝 | 模型判断可放行高风险动作 | Runtime/IAM owner |
 | 工具授权 | 测最小权限、目的/资源/payload 绑定、撤权与人工接管 | capability、decision、fencing | 旧批准/高权共享 token 可执行 | Tool Runtime owner |
