@@ -7,7 +7,11 @@ domain: K02-Agent基础原理
 difficulty: E
 frequency: B
 frequency_confidence: medium
-roles: 应用开发, 架构, 产品技术, 评测
+roles:
+  - 应用开发
+  - 架构
+  - 产品技术
+  - 评测
 status: draft
 aliases:
   - 如何复盘从演示升级为生产 Agent 的项目

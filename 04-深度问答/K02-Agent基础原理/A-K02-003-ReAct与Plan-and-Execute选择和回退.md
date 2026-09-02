@@ -7,7 +7,10 @@ domain: K02-Agent基础原理
 difficulty: H
 frequency: B
 frequency_confidence: medium
-roles: 应用开发, 算法, 架构
+roles:
+  - 应用开发
+  - 算法
+  - 架构
 status: draft
 aliases:
   - ReAct 与 Plan-and-Execute 如何选择和回退
