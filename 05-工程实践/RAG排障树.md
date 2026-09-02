@@ -2,7 +2,7 @@
 id: PRACTICE-RAG-TROUBLESHOOTING
 title: RAG排障树
 type: practice
-status: draft
+status: reviewed
 aliases:
   - RAG诊断树
   - 检索增强生成排障树
@@ -22,7 +22,7 @@ updated: 2026-09-02
 
 适用于有来源、解析、索引、检索、重排、上下文组装、生成和引用链路的知识应用。若没有请求快照、来源版本或权限上下文，只能输出 `inconclusive`；本树不替代安全事件流程、业务真值裁决或本地合规要求。
 
-集成状态：`ready-for-integration`。本文仍为 `draft`；2026-09-02 已完成非作者检索工程复核，链路分层、可证伪假设、最小验证、止损、回归和引用边界问题清零，待 Task 10 建立项目反向链接后再统一提升为 `reviewed`。
+集成状态：`integrated`。2026-09-02 已完成非作者检索工程复核，并由 [[P2-KA-故障复盘与面试表达]] 反向引用；链路分层、可证伪假设、最小验证、止损、回归和引用边界均保留。
 
 ## 输入
 
@@ -230,7 +230,7 @@ claims / citation_ids / source_anchors / display_result / trace_events
 
 ## 验收标准
 
-- [ ] 文件 `id`、标题、`type: practice`、`status: draft` 正确，正文标记 `ready-for-integration` 并保留项目回链待办。
+- [x] 文件 `id`、标题、`type: practice`、`status: reviewed` 正确，正文标记 `integrated` 且项目回链存在。
 - [ ] 数据未进入、索引过期、召回失败、重排失败、上下文丢失、生成不忠实和引用错配有独立分支，未混写成“RAG 不准”。
 - [ ] 每个分支都有可观察现象、可证伪假设、最小验证、分支条件、止损、修复、回归和预防。
 - [ ] 诊断包绑定同一 `trace_id`，并保存身份/权限、双时间、来源、派生、索引、候选、上下文、生成和引用版本。
