@@ -138,7 +138,7 @@ frequency: B
 competencies: [理解, 分析, 设计, 决策]
 lifecycle: 设计
 project_level: P2
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K02-003
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0003, SRC-INTERVIEW-0008, SRC-INTERVIEW-0009, SRC-INTERVIEW-0015]
@@ -516,7 +516,7 @@ frequency: B
 competencies: [分析, 设计, 优化, 决策]
 lifecycle: 治理
 project_level: P4
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K02-010
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0001, SRC-INTERVIEW-0002, SRC-INTERVIEW-0003, SRC-INTERVIEW-0011, SRC-INTERVIEW-0013]

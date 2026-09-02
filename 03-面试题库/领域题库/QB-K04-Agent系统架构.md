@@ -462,7 +462,7 @@ frequency: B
 competencies: [分析, 设计, 实现, 诊断]
 lifecycle: 运行
 project_level: P3
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K04-009
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0003, SRC-INTERVIEW-0008, SRC-INTERVIEW-0009, SRC-INTERVIEW-0017]
