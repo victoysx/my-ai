@@ -30,7 +30,7 @@ frequency: B
 competencies: [分析, 设计, 决策]
 lifecycle: 设计
 project_level: P4
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K11-001
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0022, SRC-INTERVIEW-0062, SRC-INTERVIEW-0068, SRC-INTERVIEW-0069]
@@ -65,7 +65,7 @@ source_ids: [SRC-INTERVIEW-0022, SRC-INTERVIEW-0062, SRC-INTERVIEW-0068, SRC-INT
 
 ### 关联知识与项目
 
-关联 [[K11-领域地图]]、[[K02-C05-N03-系统形态选择矩阵]]、[[K04-C01-N03-事件驱动编排与多Agent边界]] 与 [[P4-项目地图]]。
+关联 [[K11-领域地图]]、[[K11-C01-章节导读|多 Agent 适用性]]、[[K11-C13-章节导读|性能与成本]]、[[A-K11-001-多Agent相对单Agent的净收益|已复核深度答案]]、[[高频问答]]、[[P4-01-多Agent编排与协作]] 与 [[P4-项目地图]]。
 
 ### 来源证据
 

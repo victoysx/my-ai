@@ -13,7 +13,7 @@ roles:
   - 架构
   - 平台
   - 产品技术
-status: draft
+status: reviewed
 aliases:
   - 什么时候建设Agent平台
   - Agent平台和业务应用责任边界
@@ -70,7 +70,7 @@ updated: 2026-09-02
 
 ## 架构或算法展开
 
-能力目录最小字段包括 `capability_id/version/owner/input-output contract/side_effect/authz/isolation_profile/SLO/cost/dependencies/deprecation/migration/escape_hatch`。RACI 示例：平台对 IAM、运行时隔离和契约可用性负责；应用对业务目标、SoR 写入、知识适用性和最终验收负责；安全/合规 owner 对政策批准负责；事故指挥权按故障域具名。
+能力目录最小字段包括 `capability_id/version/owner/input-output contract/side_effect/authz/isolation_profile/SLO/cost/dependencies/deprecation/migration/escape_hatch`。RACI 示例：平台对 IAM、运行时隔离和契约可用性负责；应用对业务目标、SoR 写入、知识适用性和最终验收负责；安全/合规 owner 对政策批准负责；事故指挥权按故障域具名。直接消费成本按应用计量，共享固定成本按预注册 driver 做 showback/chargeback，租户专属隔离或例外成本由申请方承担；禁止按总调用量简单均摊，以免掩盖低效消费者和平台补贴。
 
 平台采用率分子是窗口内至少完成一次合格任务且持续符合目录契约的 adopted application 数，分母是满足预注册接入资格的 eligible application 数；强制迁移和自愿采用分层，缺失/零分母单列。差异率分子是需要 escape hatch 或非标准 fork 的合格接入数，分母是全部完成设计评审的 eligible 接入数。单位成功成本以通过业务质量与安全门的成功任务为分母，包含模型、工具、基础设施、支持、迁移、异常和治理成本。
 
@@ -127,6 +127,7 @@ updated: 2026-09-02
 - [[K17-C02-N04-多租户身份数据密钥缓存日志配额隔离]]：多租户隔离矩阵。
 - [[K17-C02-N09-平台价值采用交付周期单位成本严重错误与停止门禁]]：价值指标、严重错误和停止门禁。
 - [[P4-01-平台边界与租户模型]]：稳定项目设计页；仅作双租户责任和隔离测试材料。
+- [[高频问答]]：本题的快速口述与跨层导航入口。
 
 ## 参考资料
 

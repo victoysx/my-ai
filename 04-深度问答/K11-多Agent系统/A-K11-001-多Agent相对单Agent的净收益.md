@@ -13,7 +13,7 @@ roles:
   - 架构
   - 应用开发
   - 产品技术
-status: draft
+status: reviewed
 aliases:
   - 什么时候多Agent优于单Agent
   - 多Agent净收益门禁
@@ -43,7 +43,7 @@ updated: 2026-09-02
 
 第三，做样本级配对与消融。两臂使用冻结 `eligible_task`，每个任务都有单/多结果、终态与成本；删除 Planner、Verifier 或某 Worker 做消融，确认增益来自哪个能力而非更多 token。缺一臂或资格变化的样本进入 `invalid_pair`，不得悄悄从分母删除。
 
-第四，用 `NB=L_single-L_multi-C_coord` 统一质量损失、时延、模型/工具/基础设施、人工、返工和安全成本；权重与换算在实验前冻结。即使 NB 为正，严重越权、跨租户、重复副作用等硬门或 P95 护栏失败也不得采用。真实阈值没有基线时为 `calibration_required`。
+第四，用 `NB=(L_single+C_single)-(L_multi+C_multi)`，等价地写成 `L_single-L_multi-ΔC_total`，统一比较质量损失与两臂模型、工具、基础设施、人工、返工、协调和安全总成本；权重与换算在实验前冻结。即使 NB 为正，严重越权、跨租户、重复副作用等硬门或 P95 护栏失败也不得采用。真实阈值没有基线时为 `calibration_required`，此时不得作采用判定。
 
 ## 完整原理解释
 
@@ -51,7 +51,7 @@ updated: 2026-09-02
 
 收益可能来自三类：不同工具/知识的**专长分工**，用不同主体和能力令牌实现的**权限隔离**，以及避免整段上下文互相污染的**上下文隔离**。成本至少包含 `C_msg + C_wait + C_duplicate + C_merge + C_error_corr + C_human + C_security + C_ops`。角色共享相同模型、证据源或错误假设时，投票不能视为独立重复试验。
 
-`NB=L_single-L_multi-C_coord` 中 `L` 是按预注册错误成本函数折算的损失，不是简单平均分。若无法可靠给不同损失货币权重，应并列报告任务成功、严重错误、P95 和单位成功成本，以 Pareto/hard-gate 决策；不能在结果出来后调权重使多 Agent 胜出。
+`NB=(L_single+C_single)-(L_multi+C_multi)` 中 `L` 是按预注册错误成本函数折算的损失，`C` 是该臂全部模型、工具、基础设施、人工、返工、协调、安全与运维成本，不是简单平均分。若无法可靠给不同损失货币权重，应并列报告任务成功、严重错误、P95 和单位成功成本，以 Pareto/hard-gate 决策；不能在结果出来后调权重使多 Agent 胜出。
 
 运行时应明确 `goal/role/capability/ACL/input_ref/output_schema/deadline/budget/merge_rule/stop_rule`。自然语言角色名不创造权限，Supervisor 也不能豁免策略。`SUCCEEDED/FAILED/TIMED_OUT/UNKNOWN/REVIEW_REQUIRED/CANCELLED` 必须具名；协作失败应能安全回退到冻结的单 Agent 或 workflow 路径。
 
@@ -79,7 +79,7 @@ updated: 2026-09-02
 - P95 以固定窗口和版本内、从受理到具名终态的 eligible task 为样本，超时按预注册截尾保留，trace 缺失单列。
 - `严重协作错误率 = 至少一个严重协作错误的任务数 / 全部获得判定的多 Agent eligible task 数`；无严重样本不能推断零风险。
 
-采用条件为 `NB>calibration_required` 且质量不退化、P95 未越门、严重协作错误硬门通过；任一失败进入 `single_agent_preferred` 或 `workflow_preferred`。消融每次只移除一个角色/机制并保持其余版本和预算口径一致。
+只有 NB 权重和阈值完成校准后，采用条件才是 `NB > NB_min`、质量不退化、P95 未越门且严重协作错误硬门通过；任一失败进入 `single_agent_preferred` 或 `workflow_preferred`。若阈值仍为 `calibration_required`，只能继续实验，不能把哨兵值当数值比较。消融每次只移除一个角色/机制并保持其余版本和预算口径一致。
 
 ## 真实工程案例
 
@@ -131,6 +131,7 @@ updated: 2026-09-02
 - [[K11-C01-章节导读|多 Agent 适用性]]：基线、协调契约、净收益与回退。
 - [[K11-C13-章节导读|多 Agent 性能与成本]]：关键路径、尾延迟、单位成功成本与扇出。
 - [[P4-01-多Agent编排与协作]]：稳定项目设计页；只作配对、消融和故障注入材料。
+- [[高频问答]]：本题的快速口述与跨层导航入口。
 
 ## 参考资料
 

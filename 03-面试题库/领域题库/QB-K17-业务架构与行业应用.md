@@ -84,7 +84,7 @@ frequency: B
 competencies: [分析, 设计, 决策]
 lifecycle: 设计
 project_level: P4
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K17-002
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0062, SRC-INTERVIEW-0065, SRC-INTERVIEW-0067]
@@ -119,7 +119,7 @@ source_ids: [SRC-INTERVIEW-0062, SRC-INTERVIEW-0065, SRC-INTERVIEW-0067]
 
 ### 关联知识与项目
 
-关联 [[K17-领域地图]]、[[K04-C08-N01-模块责任状态所有权与服务边界]]、[[K03-C07-N04-优先级组合与依赖排序]] 与 [[P4-项目地图]]。
+关联 [[K17-领域地图]]、[[K17-C02-N01-平台化判定反平台化与停止条件]]、[[K17-C02-N04-多租户身份数据密钥缓存日志配额隔离]]、[[K17-C02-N09-平台价值采用交付周期单位成本严重错误与停止门禁]]、[[A-K17-002-Agent平台与应用侧能力边界|已复核深度答案]]、[[高频问答]]、[[P4-01-平台边界与租户模型]] 与 [[P4-项目地图]]。
 
 ### 来源证据
 

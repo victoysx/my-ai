@@ -516,7 +516,7 @@ frequency: B
 competencies: [设计, 实现, 诊断, 决策]
 lifecycle: 部署
 project_level: P4
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K15-010
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0062, SRC-INTERVIEW-0008, SRC-INTERVIEW-0067, SRC-INTERVIEW-0075]
@@ -551,7 +551,7 @@ source_ids: [SRC-INTERVIEW-0062, SRC-INTERVIEW-0008, SRC-INTERVIEW-0067, SRC-INT
 
 ### 关联知识与项目
 
-关联 [[K15-领域地图]]、[[K04-C09-N03-恢复重放迁移与兼容]]、[[K04-C12-N04-双跑迁移回退与退出门禁]] 与 [[P4-项目地图]]。
+关联 [[K15-领域地图]]、[[K15-C12-章节导读|灰度版本与回滚]]、[[K04-C12-N04-双跑迁移回退与退出门禁]]、[[A-K15-010-模型Prompt知识工具版本灰度与回滚|已复核深度答案]]、[[高频问答]]、[[P4-01-评测发布与门禁]] 与 [[P4-项目地图]]。
 
 ### 来源证据
 

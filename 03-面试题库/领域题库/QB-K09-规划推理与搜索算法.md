@@ -300,7 +300,7 @@ frequency: B
 competencies: [理解, 分析, 设计, 优化]
 lifecycle: 设计
 project_level: P2
-answer_status: 待整理
+answer_status: 已复核
 answer_id: A-K09-006
 frequency_confidence: medium
 source_ids: [SRC-INTERVIEW-0021, SRC-INTERVIEW-0027, SRC-INTERVIEW-0038]
@@ -335,7 +335,7 @@ source_ids: [SRC-INTERVIEW-0021, SRC-INTERVIEW-0027, SRC-INTERVIEW-0038]
 
 ### 关联知识与项目
 
-关联 [[K09-领域地图]] 与 [[P2-项目地图]]，覆盖 ToT 与启发式搜索。
+关联 [[K09-领域地图]]、[[K09-C07-章节导读|Tree of Thoughts]]、[[K09-C12-章节导读|预算感知规划]]、[[A-K09-006-ToT分支评分回溯与预算|已复核深度答案]]、[[高频问答]]、[[P2-DR-性能成本与容量]] 与 [[P2-项目地图]]。
 
 ### 来源证据
 
