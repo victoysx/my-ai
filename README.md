@@ -1,17 +1,4 @@
----
-id: README
-title: Agent-Wiki
-type: map
-status: reviewed
-aliases:
-  - Agent 学习体系
-  - Agent 工程知识库
-tags:
-  - wiki/navigation
-  - agent/learning-system
-created: 2026-09-03
-updated: 2026-09-03
----
+
 
 # Agent-Wiki：Agent 应用、算法与 AI Infra 知识库
 
